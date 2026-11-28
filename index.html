@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ラジオ投稿メール管理</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #fff; --ink: #1f2430; --sub: #5d6472; --line: #e3dfd6;
+    --accent: #c8402f; --accent-soft: #fbeae6; --ok: #2f7d4f; --ok-soft: #e6f3eb; --warn: #9a6200; --warn-soft: #fbf0d9;
+    --blue: #2b5c8a; --blue-soft: #e5eef7; --gray-soft: #eeece7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif; font-size: 15px; line-height: 1.7; }
+  header { padding: 18px 28px 0; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: .02em; }
+  .onair { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: #fff; background: var(--accent); border-radius: 4px; padding: 1px 7px; vertical-align: 3px; margin-right: 8px; }
+  nav { display: flex; gap: 4px; margin-top: 12px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav a { padding: 8px 16px; color: var(--sub); text-decoration: none; font-weight: 600; font-size: 14px; border-bottom: 3px solid transparent; white-space: nowrap; }
+  nav a.active { color: var(--accent); border-bottom-color: var(--accent); }
+  main { padding: 18px 28px 40px; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .grid2 { display: grid; grid-template-columns: minmax(320px, 460px) 1fr; gap: 20px; align-items: start; }
+  .grid-prog { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) {
+    header { padding: 14px 14px 0; } main { padding: 14px 14px 40px; }
+    .grid2, .grid-prog { grid-template-columns: 1fr; }
+    nav a { padding: 8px 10px; }
+  }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; min-width: 0; }
+  .card + .card { margin-top: 16px; }
+  .grid2 > .card + .card, .grid-prog > .card + .card { margin-top: 0; }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  h2 small { font-weight: 400; color: var(--sub); font-size: 12px; margin-left: 6px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
+  label .hint { font-weight: 400; color: var(--sub); font-size: 12px; margin-left: 4px; }
+  input[type=text], input[type=date], input[type=search], select, textarea { width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  textarea { resize: vertical; min-height: 70px; }
+  input[type=search] { -webkit-appearance: none; appearance: none; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #f0b7ad; border-color: var(--accent); }
+  .row { display: flex; gap: 10px; align-items: flex-end; }
+  .row > * { flex: 1; min-width: 0; }
+  button { font: inherit; font-size: 14px; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  button:disabled { opacity: .6; cursor: wait; }
+  button.ghost { background: transparent; }
+  button.danger { color: var(--accent); }
+  button.small { font-size: 12px; padding: 3px 10px; }
+  button.mini { font-size: 12px; padding: 1px 9px; margin-left: 6px; font-weight: 400; color: var(--accent); border-color: #f0c9c1; }
+  .btns { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg label { flex: 1; margin: 0; font-weight: 600; text-align: center; padding: 8px 0; cursor: pointer; border-right: 1px solid var(--line); font-size: 14px; }
+  .seg label:last-child { border-right: 0; }
+  .seg input { display: none; }
+  .seg label:has(input:checked) { background: var(--accent-soft); color: var(--accent); }
+  .seg label.disabled { color: #b8b3a8; cursor: not-allowed; background: #f3f1ec; }
+  .plannote { font-size: 12px; color: var(--sub); margin: 6px 0 0; }
+  .check { display: flex; align-items: center; gap: 8px; font-weight: 400; margin-top: 12px; }
+  .muted { color: var(--sub); font-size: 12px; }
+  .empty { color: var(--sub); font-size: 14px; padding: 18px 4px; margin: 0; }
+  .err { color: var(--accent); font-size: 14px; margin-top: 10px; white-space: pre-wrap; }
+  .hidden { display: none !important; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 14px; z-index: 10; max-width: 90vw; }
+
+  /* 表 */
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--sub); font-weight: 600; white-space: nowrap; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th.num { text-align: right; }
+  td.nowrap { white-space: nowrap; }
+  tr.mailrow { cursor: pointer; }
+  tr.mailrow:hover td { background: #fbfaf6; }
+  tr.open td { background: #fbfaf6; }
+  .pname { font-weight: 700; }
+  .badge { display: inline-block; font-size: 12px; border-radius: 999px; padding: 1px 10px; white-space: nowrap; font-weight: 600; }
+  .st-draft { background: var(--gray-soft); color: var(--sub); }
+  .st-sent { background: var(--blue-soft); color: var(--blue); }
+  .st-read { background: var(--ok-soft); color: var(--ok); }
+  .st-rejected { background: var(--warn-soft); color: var(--warn); }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 8px; }
+  .filters > div { flex: 1 1 160px; }
+  .filters label { margin-top: 0; }
+  .editor { border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px 14px; background: #fff; }
+  /* スマホでは表を1行ずつのカードに組み替える（パソコンの表は変えない） */
+  @media (max-width: 640px) {
+    table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; }
+    table.stack thead { display: none; }
+    table.stack tr { border-bottom: 1px solid var(--line); padding: 10px 2px; }
+    table.stack td { border: 0; padding: 1px 0; text-align: left; white-space: normal; }
+    table.stack td.inl { display: inline-block; margin-right: 14px; }
+    table.stack td[data-label]::before { content: attr(data-label) "："; color: var(--sub); font-size: 12px; }
+    table.stack td.acts { margin-top: 6px; }
+    table.stack tr.editrow { padding: 0; border: 0; }
+  }
+
+  /* 作成結果 */
+  .subject { font-weight: 700; font-size: 15px; }
+  .draft { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-top: 14px; }
+  .draft h3 { margin: 0 0 4px; font-size: 14px; color: var(--accent); }
+  .aim { font-size: 12px; color: var(--sub); margin: 0 0 10px; }
+  .mail { white-space: pre-wrap; background: #fcfbf8; border-radius: 8px; padding: 12px 14px; font-size: 15px; line-height: 1.85; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { font-size: 12px; border-radius: 999px; padding: 2px 10px; }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .notes { margin: 14px 0 0; padding-left: 20px; font-size: 13px; color: var(--sub); }
+  .timing { font-size: 13px; margin-top: 12px; padding: 8px 12px; background: var(--accent-soft); border-radius: 8px; }
+  .namebox { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fcfbf8; }
+  .namebox .cands { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .namebox button.cand { text-align: left; display: flex; flex-direction: column; padding: 7px 12px; }
+  .namebox button.cand b { font-size: 15px; }
+  .namebox button.cand span { font-size: 12px; color: var(--sub); }
+  .namebox button.cand:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+  /* 番組 */
+  .proglist { display: flex; flex-direction: column; gap: 6px; }
+  .proglist button { text-align: left; }
+  .userbar { float: right; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--sub); margin-top: 2px; }
+  .userbar img { width: 26px; height: 26px; border-radius: 50%; }
+  .userbar .left { background: var(--gray-soft); border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
+  .userbar .short { display: none; }
+  @media (max-width: 860px) { .userbar { float: none; margin: 0 0 8px; justify-content: space-between; font-size: 12px; } .userbar .uname, .userbar img, .userbar .long { display: none !important; } .userbar .short { display: inline; } }
+  #login { max-width: 560px; margin: 48px auto; padding: 0 16px; }
+  #login h1 { font-size: 24px; margin: 0 0 6px; }
+  #login .lead { color: var(--sub); margin: 0 0 18px; }
+  #login ul { padding-left: 1.2em; margin: 10px 0 0; color: var(--sub); font-size: 13px; }
+  .gbtn { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; padding: 10px 18px; border-radius: 999px; border: 1px solid #dadce0; background: #fff; color: #1f1f1f; text-decoration: none; font-size: 15px; }
+  .gbtn svg { width: 18px; height: 18px; }
+  .devlogin { margin-top: 14px; font-size: 13px; color: var(--warn); }
+  .devlogin a { margin-right: 10px; }
+  footer { padding: 0 28px 28px; font-size: 12px; color: var(--sub); }
+  footer a { color: var(--sub); }
+  .proglist button.sel { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+</style>
+</head>
+<body>
+<section id="login" class="hidden">
+  <h1><span class="onair">ON AIR</span>ラジオ投稿メール管理</h1>
+  <p class="lead">番組ごとの戦略を登録して、ラジオに送るメールの下書きを AI で作り、送ったメールの結果まで記録できます。</p>
+  <div class="card">
+    <p style="margin-top:0">使うには Google アカウントでログインしてください。登録した番組やメールは、ログインした本人だけが見られます。</p>
+    <a class="gbtn" id="googleLogin" href="#"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Google でログイン</a>
+    <div id="loginError" class="err hidden" style="margin-top:12px"></div>
+    <div id="devLogin" class="devlogin hidden">開発用（このパソコンでだけ表示）：<a href="/auth/dev-login?as=test1">テスト1で入る</a><a href="/auth/dev-login?as=test2">テスト2で入る</a></div>
+    <ul>
+      <li>下書きづくりには Google の Gemini（無料枠）を使います。無料枠では、入力した内容が Google のサービス改善に使われることがあります。本名・住所・電話番号など、知られたくないことは書かないでください。</li>
+      <li>AI で作れる回数は、1人1日 メール作成 <span class="limitMail">10</span>回・ラジオネーム候補 <span class="limitNames">10</span>回までです。</li>
+      <li>くわしくは <a href="terms.html">利用規約とプライバシー</a> をご覧ください。</li>
+    </ul>
+  </div>
+</section>
+
+<div id="app" class="hidden">
+<header>
+  <div class="userbar"><span class="left" id="leftCount"></span><img id="userPic" alt="" class="hidden" referrerpolicy="no-referrer"><span class="uname" id="userName"></span><button class="ghost small" id="logout">ログアウト</button></div>
+  <h1><span class="onair">ON AIR</span>ラジオ投稿メール管理</h1>
+  <nav>
+    <a href="#dash" data-tab="dash">一覧</a>
+    <a href="#create" data-tab="create">メールを作る</a>
+    <a href="#mails" data-tab="mails">メール一覧</a>
+    <a href="#programs" data-tab="programs">番組</a>
+  </nav>
+</header>
+
+<main>
+  <!-- ========== 一覧 ========== -->
+  <section class="tab" id="tab-dash">
+    <div class="card">
+      <h2>番組ごとのようす</h2>
+      <div id="dashBody"></div>
+    </div>
+  </section>
+
+  <!-- ========== メールを作る ========== -->
+  <section class="tab" id="tab-create">
+    <div class="grid2">
+      <div class="card">
+        <h2>メールを作る<small>「ラジオ投稿のコツ 全28回」に沿って下書きを作ります</small></h2>
+        <div class="seg">
+          <label><input type="radio" name="plan" value="free" checked><span>無料版</span></label>
+          <label id="paidLabel"><input type="radio" name="plan" value="paid"><span>有料版</span></label>
+        </div>
+        <p class="plannote" id="planNote"></p>
+        <label>番組</label>
+        <select id="programSelect"></select>
+        <div class="row">
+          <div>
+            <label>ラジオネーム <button type="button" class="mini" id="randomName">困ったらランダムで作る</button></label>
+            <input type="text" id="radioName" placeholder="例：駅前の三毛猫">
+          </div>
+          <div style="flex:.6">
+            <label>都道府県<span class="hint">任意</span></label>
+            <input type="text" id="prefecture" placeholder="例：東京都">
+          </div>
+        </div>
+        <div id="nameBox" class="namebox hidden"></div>
+        <label>送り先</label>
+        <select id="target"></select>
+        <label>書き方</label>
+        <div class="seg">
+          <label><input type="radio" name="style" value="面白い"><span>面白い</span></label>
+          <label><input type="radio" name="style" value="普通" checked><span>普通</span></label>
+          <label><input type="radio" name="style" value="真面目"><span>真面目</span></label>
+        </div>
+        <label>書きたい内容<span class="hint">短いメモでいい</span></label>
+        <textarea id="content" style="min-height:110px" placeholder="例：週末に初めて一人焼肉に行った。思ったより楽しかった"></textarea>
+        <label class="check"><input type="checkbox" id="firstTime"> この番組に送るのは初めて（冒頭に「初メールです！」を入れる）</label>
+        <div class="btns"><button class="primary" id="generate">下書きを作る</button></div>
+        <div id="error" class="err hidden"></div>
+      </div>
+      <div class="card" id="result"><p class="empty">ここに下書きが出ます。気に入った案は「下書きとして保存」か「送ったとして記録」でメール一覧に残せます。</p></div>
+    </div>
+  </section>
+
+  <!-- ========== メール一覧 ========== -->
+  <section class="tab" id="tab-mails">
+    <div class="card">
+      <h2>メール一覧</h2>
+      <div class="filters">
+        <div><label>番組</label><select id="fProgram"></select></div>
+        <div><label>状態</label>
+          <select id="fStatus"><option value="">すべて</option><option value="draft">下書き</option><option value="sent">送った（結果待ち）</option><option value="read">読まれた</option><option value="rejected">ボツ</option></select>
+        </div>
+        <div style="flex:2 1 220px"><label>検索</label><input type="search" id="fQ" placeholder="件名・本文・メモから探す"></div>
+        <div style="flex:0 0 auto"><button id="addMail">メールを手で追加</button></div>
+      </div>
+      <div id="mailsBody"></div>
+    </div>
+  </section>
+
+  <!-- ========== 番組 ========== -->
+  <section class="tab" id="tab-programs">
+    <div class="grid-prog">
+      <div class="card">
+        <h2>番組</h2>
+        <div class="proglist" id="progList"></div>
+        <div class="btns"><button class="primary" id="newProgram">新しい番組を登録</button></div>
+      </div>
+      <div class="card" id="programForm">
+        <h2 id="formTitle">新しい番組を登録</h2>
+        <label>番組名</label>
+        <input type="text" id="p_name" placeholder="例：〇〇と△△の□□ラジオ">
+        <label>パーソナリティー<span class="hint">番組タイトルの順に</span></label>
+        <input type="text" id="p_personalities" placeholder="例：〇〇、△△">
+        <label>公式の呼び名<span class="hint">あれば</span></label>
+        <input type="text" id="p_nicknames" placeholder="例：△△は「△△ちゃん」と呼んでほしいと言っている">
+        <div class="row">
+          <div>
+            <label>番組の種類</label>
+            <select id="p_kind"><option>芸人</option><option>アイドル</option><option>声優・アニラジ</option><option>アーティスト・歌手</option><option>アナウンサー・文化人</option><option>その他</option></select>
+          </div>
+          <div>
+            <label>放送の形</label>
+            <select id="p_format"><option>生放送</option><option>生放送（番組中にメール募集あり）</option><option>収録</option><option>収録（二本録り）</option><option>わからない</option></select>
+          </div>
+        </div>
+        <label>時間帯・曜日<span class="hint">「土曜」のように曜日を入れると、一覧に次の放送日が出ます</span></label>
+        <input type="text" id="p_timeslot" placeholder="例：毎週土曜 25時〜（深夜）">
+        <label>コーナー一覧<span class="hint">1行に1つ。ふつおた以外</span></label>
+        <textarea id="p_corners" placeholder="例：&#10;今週のやっちまった&#10;二択で答えて"></textarea>
+        <label>スポンサー</label>
+        <input type="text" id="p_sponsors" placeholder="例：〇〇食品（競合の話は避ける）">
+        <label>番組の経緯・お約束・傾向<span class="hint">ここが詳しいほど精度が上がる</span></label>
+        <textarea id="p_history" style="min-height:120px" placeholder="例：&#10;・始まって3年目。最近〇〇がキャンプにハマっている&#10;・リスナーを「〇〇民」と呼ぶ&#10;・作家は女性。ほっこり系と流行りのネタが読まれやすい"></textarea>
+        <label>この番組で避けたいこと</label>
+        <input type="text" id="p_ng" placeholder="例：下ネタ不可、恋愛の話題は避ける">
+        <div class="btns">
+          <button class="primary" id="saveProgram">保存</button>
+          <button class="ghost danger" id="deleteProgram">この番組を削除</button>
+        </div>
+        <div id="progError" class="err hidden"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>下書きづくりには Google の Gemini（無料枠）を使います。無料枠では入力した内容が Google のサービス改善に使われることがあるため、知られたくないことは書かないでください。 <a href="terms.html">利用規約とプライバシー</a></footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 本番の画面は abs-mart.net/radio/（GitHub Pages）、ログインとデータは radio.abs-mart.net（Cloudflare Workers）が受け持つ
+const API = /(^|\.)abs-mart\.net$/.test(location.hostname) && location.hostname !== 'radio.abs-mart.net' ? 'https://radio.abs-mart.net' : '';
+const api = async (url, opt = {}) => {
+  const r = await fetch(API + url, { headers: { 'Content-Type': 'application/json' }, credentials: 'include', ...opt, body: opt.body ? JSON.stringify(opt.body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && url !== '/api/me') { showLogin(); throw new Error('ログインが切れました。もう一度ログインしてください'); }
+  if (!r.ok) throw new Error(j.error || 'エラー');
+  return j;
+};
+
+// ---------- ログイン・回数 ----------
+async function showLogin(msg) {
+  $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+  if (msg) { $('loginError').textContent = msg; $('loginError').classList.remove('hidden'); }
+  try {
+    const c = await (await fetch(API + '/api/config')).json();
+    $('devLogin').classList.toggle('hidden', !c.dev);
+    document.querySelector('.limitMail').textContent = c.limits.mail; document.querySelector('.limitNames').textContent = c.limits.names;
+    $('googleLogin').href = API + '/auth/login';
+    if (!c.google) { $('googleLogin').style.opacity = .45; $('googleLogin').removeAttribute('href'); $('googleLogin').title = 'Google ログインの準備中'; }
+  } catch {}
+}
+let limits = null;
+function showLimits(l) {
+  if (l) limits = l;
+  if (!limits) return;
+  $('leftCount').innerHTML = `<span class="long">今日の残り：メール ${limits.mail.left}／${limits.mail.limit}回・名前 ${limits.names.left}／${limits.names.limit}回</span><span class="short">今日の残り メール${limits.mail.left}回・名前${limits.names.left}回</span>`;
+  if ($('generate')) $('generate').title = limits.mail.left ? '' : '今日の回数を使い切りました';
+}
+$('logout').onclick = async () => {
+  await fetch(API + '/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include' });
+  location.href = location.pathname;
+};
+const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2000); };
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = () => ymd(new Date());
+const WD = ['日', '月', '火', '水', '木', '金', '土'];
+const fmtDate = s => { if (!s) return ''; const d = new Date(s.slice(0, 10) + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`; };
+const STATUS = { draft: '下書き', sent: '送った', read: '読まれた', rejected: 'ボツ' };
+const badge = s => `<span class="badge st-${s}">${STATUS[s] || s}</span>`;
+
+let programs = [];
+
+// ---------- タブ ----------
+function showTab(name) {
+  if (!['dash', 'create', 'mails', 'programs'].includes(name)) name = 'dash';
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.dataset.tab === name));
+  if (name === 'dash') loadDash();
+  if (name === 'mails') loadMails();
+  if (name === 'programs') renderProgList();
+}
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+function go(name) { if (location.hash === '#' + name) showTab(name); else location.hash = name; }
+
+// ---------- 番組 ----------
+const FIELDS = ['name','personalities','nicknames','kind','format','timeslot','corners','sponsors','history','ng'];
+let editingId = null;
+
+async function loadPrograms() {
+  programs = await api('/api/programs');
+  const opts = programs.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  const keepF = $('fProgram').value;
+  $('programSelect').innerHTML = opts || '<option value="">（番組を先に登録してください）</option>';
+  const keep = localStorage.getItem('lastProgram');
+  if (keep && programs.some(p => p.id === keep)) $('programSelect').value = keep;
+  $('fProgram').innerHTML = '<option value="">すべて</option>' + opts;
+  if (programs.some(p => p.id === keepF)) $('fProgram').value = keepF;
+  onProgramChange();
+}
+const current = () => programs.find(p => p.id === $('programSelect').value);
+function onProgramChange() {
+  const p = current();
+  if (p) localStorage.setItem('lastProgram', p.id);
+  const corners = (p?.corners || '').split('\n').map(s => s.trim()).filter(Boolean);
+  $('target').innerHTML = ['ふつおた', ...corners].map(c => `<option>${esc(c)}</option>`).join('');
+}
+$('programSelect').onchange = onProgramChange;
+
+function renderProgList() {
+  $('progList').innerHTML = programs.length
+    ? programs.map(p => `<button data-id="${p.id}" class="${p.id === editingId ? 'sel' : ''}">${esc(p.name)}</button>`).join('')
+    : '<p class="muted" style="margin:0">まだありません</p>';
+  $('progList').querySelectorAll('button').forEach(b => b.onclick = () => openProgram(programs.find(p => p.id === b.dataset.id)));
+}
+function openProgram(p) {
+  editingId = p?.id || null;
+  $('formTitle').textContent = p ? '番組の設定を編集' : '新しい番組を登録';
+  FIELDS.forEach(f => { const el = $('p_' + f); el.value = p?.[f] ?? (el.tagName === 'SELECT' ? el.options[0].value : ''); });
+  $('deleteProgram').classList.toggle('hidden', !p);
+  $('progError').classList.add('hidden');
+  renderProgList();
+}
+$('newProgram').onclick = () => { openProgram(null); $('p_name').focus(); };
+$('saveProgram').onclick = async () => {
+  const p = { id: editingId || undefined };
+  FIELDS.forEach(f => p[f] = $('p_' + f).value.trim());
+  try {
+    const saved = await api('/api/programs', { method: 'POST', body: p });
+    editingId = saved.id;
+    await loadPrograms();
+    renderProgList();
+    $('formTitle').textContent = '番組の設定を編集';
+    $('deleteProgram').classList.remove('hidden');
+    toast('保存しました');
+  } catch (e) { $('progError').textContent = e.message; $('progError').classList.remove('hidden'); }
+};
+$('deleteProgram').onclick = async () => {
+  if (!editingId) return;
+  const n = (await api('/api/mails?program=' + encodeURIComponent(editingId))).length;
+  if (!confirm(`この番組を削除しますか？${n ? `\nこの番組のメール ${n}通も一緒に消えます。` : ''}`)) return;
+  await api('/api/programs/' + encodeURIComponent(editingId), { method: 'DELETE' });
+  await loadPrograms();
+  openProgram(null);
+  toast('削除しました');
+};
+
+// ---------- 一覧（ダッシュボード） ----------
+function nextAir(timeslot) {
+  const m = (timeslot || '').match(/([日月火水木金土])曜/);
+  if (!m) return '';
+  const target = WD.indexOf(m[1]);
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  const add = (target - d.getDay() + 7) % 7;
+  d.setDate(d.getDate() + add);
+  return (add === 0 ? '今日 ' : '次の放送 ') + fmtDate(ymd(d));
+}
+function sendHint(format) {
+  if (!format) return '';
+  if (format.includes('二本録り')) return '2本目の放送の翌日が締め切りの目安';
+  if (format.includes('生放送')) return '放送の前日までに';
+  if (format.includes('収録')) return '収録日より前に、早めに';
+  return 'なるべく早く';
+}
+async function loadDash() {
+  const rows = await api('/api/stats');
+  if (!rows.length) { $('dashBody').innerHTML = '<p class="empty">まだ番組がありません。「番組」タブから登録してください。</p>'; return; }
+  $('dashBody').innerHTML = `<div class="tablewrap"><table class="stack">
+    <thead><tr><th>番組</th><th class="num">送った</th><th class="num">読まれた</th><th class="num">採用率</th><th class="num">結果待ち</th><th class="num">下書き</th><th>最後に送った日</th><th>次の放送・送る目安</th><th></th></tr></thead>
+    <tbody>${rows.map(r => {
+      const rate = r.sent_count ? Math.round(r.read_count / r.sent_count * 100) + '%' : '-';
+      const na = nextAir(r.timeslot);
+      return `<tr>
+        <td><span class="pname">${esc(r.name)}</span><br><span class="muted">${esc([r.kind, r.format].filter(Boolean).join('／'))}</span></td>
+        <td class="num inl" data-label="送った">${r.sent_count}</td><td class="num inl" data-label="読まれた">${r.read_count}</td><td class="num inl" data-label="採用率">${rate}</td>
+        <td class="num inl" data-label="結果待ち">${r.waiting_count}</td><td class="num inl" data-label="下書き">${r.draft_count}</td>
+        <td class="nowrap" data-label="最後に送った日">${r.last_sent ? fmtDate(r.last_sent) : '-'}</td>
+        <td>${na ? `<b>${esc(na)}</b><br>` : ''}<span class="muted">${esc(sendHint(r.format))}</span></td>
+        <td class="nowrap acts"><button class="small" data-act="create" data-id="${r.id}">作る</button> <button class="small" data-act="mails" data-id="${r.id}">履歴</button></td>
+      </tr>`; }).join('')}</tbody></table></div>
+    <p class="muted" style="margin:10px 0 0">採用率＝読まれた ÷ 送った（下書きは数えない）。「結果待ち」は送ったあと、読まれたかボツかをまだ付けていないメール。</p>`;
+  $('dashBody').querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (b.dataset.act === 'create') { localStorage.setItem('lastProgram', b.dataset.id); $('programSelect').value = b.dataset.id; onProgramChange(); go('create'); }
+    else { $('fProgram').value = b.dataset.id; $('fStatus').value = ''; $('fQ').value = ''; openMailId = null; go('mails'); }
+  });
+}
+
+// ---------- メールを作る ----------
+const PLAN_NOTE = {
+  free: '無料版：0円。混んでいると時間がかかり（最大2分ほど）、軽量のモデルに切り替わって質が落ちることがあります。入力した内容は Google のサービス改善に使われることがあります。',
+  paid: '有料版：上位モデル（Gemini 4 Hydrogen）だけで作ります。1回 約5円（ラジオネームの候補は約2円）。混雑時も質は落としません。',
+};
+const plan = () => document.querySelector('input[name=plan]:checked').value;
+function updatePlan() { localStorage.setItem('plan', plan()); $('planNote').textContent = PLAN_NOTE[plan()]; }
+document.querySelectorAll('input[name=plan]').forEach(r => r.onchange = updatePlan);
+
+function checks(body, p, firstTime, ctxNames) {
+  const out = [];
+  const ctxHit = (ctxNames || []).filter(w => body.includes(w));
+  if (ctxHit.length) out.push(['warn', `コンテキストの名前が入っている：${ctxHit.join('・')}`]);
+  const n = body.replace(/\s/g, '').length;
+  out.push(n >= 200 && n <= 280 ? ['ok', `${n}字`] : ['warn', `${n}字（目安は250字前後）`]);
+  const lines = body.trim().split('\n').filter(s => s.trim());
+  out.push(/[？?]/.test(lines.slice(-2).join('')) ? ['ok', '質問で終わっている'] : ['warn', '最後が質問になっていない']);
+  const ng = ['ユニセックス', 'セックス', '彼氏', '彼女', '古参', '初期から', '昔から聴いて'];
+  const hit = ng.filter(w => body.includes(w));
+  out.push(hit.length ? ['warn', `注意する言葉：${hit.join('・')}`] : ['ok', 'NGワードなし']);
+  const names = (p?.personalities || '').split(/[、,，・\/／]|\s+と\s*|と(?=\S)/).map(s => s.trim()).filter(Boolean);
+  if (names.length >= 2) {
+    const i0 = body.indexOf(names[0]), i1 = body.indexOf(names[1]);
+    if (i0 >= 0 && i1 >= 0) out.push(i0 < i1 ? ['ok', '挨拶の順番OK'] : ['warn', '挨拶の順番が番組タイトルと逆']);
+  }
+  if (firstTime) out.push(body.includes('初メール') ? ['ok', '「初メールです！」あり'] : ['warn', '「初メールです！」が入っていない']);
+  return out;
+}
+
+async function generate() {
+  const content = $('content').value.trim();
+  $('error').classList.add('hidden');
+  if (!current()) return showError('先に「番組」タブで番組を登録してください');
+  if (!content) return showError('書きたい内容を入れてください');
+  localStorage.setItem('radioName', $('radioName').value);
+  localStorage.setItem('prefecture', $('prefecture').value);
+  const btn = $('generate');
+  btn.disabled = true; btn.textContent = '作っています…';
+  $('result').innerHTML = `<p class="empty">作っています…（${plan() === 'paid' ? '20秒ほど' : '混んでいると最大2分ほど'}）</p>`;
+  const style = document.querySelector('input[name=style]:checked').value;
+  try {
+    const j = await api('/api/generate', { method: 'POST', body: {
+      programId: current()?.id, plan: plan(),
+      radioName: $('radioName').value.trim(), prefecture: $('prefecture').value.trim(),
+      target: $('target').value, style, content, firstTime: $('firstTime').checked,
+    }});
+    j.style = style;
+    j.target = $('target').value;
+    showLimits(j.limits);
+    renderResult(j);
+  } catch (e) {
+    $('result').innerHTML = '<p class="empty">作れませんでした。</p>';
+    showError('作れませんでした：' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '下書きを作る';
+  }
+}
+function showError(m) { $('error').textContent = m; $('error').classList.remove('hidden'); }
+
+function renderResult(j) {
+  const p = j.program;
+  const firstTime = $('firstTime').checked;
+  const el = $('result');
+  el.innerHTML = `
+    <div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0;flex:0 0 auto">下書き</h2>
+      <span class="muted" style="text-align:right">${esc(p?.name || '')} ／ ${esc(j.plan || '')}・${esc(j.model)}</span></div>
+    <div style="margin-top:10px">件名：<span class="subject">${esc(j.subject)}</span>
+      <button class="ghost small" data-copy-subject>件名をコピー</button></div>
+    ${(j.drafts || []).map((d, i) => `
+      <div class="draft">
+        <h3>${esc(d.label)}</h3>
+        <p class="aim">${esc(d.aim)}</p>
+        <div class="mail">${esc((j.nameLine ? j.nameLine + '\n\n' : '') + d.body)}</div>
+        <div class="chips">${checks(d.body, p, firstTime, j.contextNames).map(([k, t]) => `<span class="chip ${k}">${esc(t)}</span>`).join('')}</div>
+        <div class="btns">
+          <button data-copy="${i}">本文をコピー</button>
+          <button data-save="${i}" data-status="draft">下書きとして保存</button>
+          <button data-save="${i}" data-status="sent">送ったとして記録</button>
+        </div>
+      </div>`).join('')}
+    ${j.timing ? `<div class="timing">送るタイミング：${esc(j.timing)}</div>` : ''}
+    ${(j.notes || []).length ? `<ul class="notes">${j.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    ${j.usage ? `<p class="muted" style="margin:14px 0 0">使った量：Gemini ${j.usage.calls}回・入力 ${j.usage.input.toLocaleString()}／出力 ${j.usage.output.toLocaleString()} トークン</p>` : ''}`;
+  el.querySelector('[data-copy-subject]').onclick = async () => { await navigator.clipboard.writeText(j.subject); toast('件名をコピーしました'); };
+  el.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+    const d = j.drafts[b.dataset.copy];
+    await navigator.clipboard.writeText((j.nameLine ? j.nameLine + '\n\n' : '') + d.body);
+    toast('本文をコピーしました');
+  });
+  el.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
+    const d = j.drafts[b.dataset.save];
+    const st = b.dataset.status;
+    try {
+      await api('/api/mails', { method: 'POST', body: {
+        program_id: p?.id, status: st,
+        radio_name: (j.nameLine || '').replace(/^ラジオネーム\s*[：:]\s*/, ''),
+        target: j.target, subject: j.subject, body: d.body, style: j.style, plan: j.plan, model: j.model,
+        sent_at: st === 'sent' ? today() : null,
+      }});
+      b.textContent = st === 'sent' ? '記録しました' : '保存しました';
+      b.disabled = true;
+      toast(st === 'sent' ? '送ったメールとして記録しました（メール一覧で見られます）' : '下書きとして保存しました');
+    } catch (e) { toast('保存できませんでした：' + e.message); }
+  });
+}
+$('generate').onclick = generate;
+
+$('randomName').onclick = async () => {
+  const btn = $('randomName'), box = $('nameBox');
+  btn.disabled = true; btn.textContent = '考えています…';
+  box.classList.remove('hidden');
+  box.innerHTML = '<span class="muted">候補を考えています…（20〜40秒ほど）</span>';
+  try {
+    const j = await api('/api/names', { method: 'POST', body: { programId: current()?.id, plan: plan() } });
+    showLimits(j.limits);
+    box.innerHTML = `<span class="muted">押すとラジオネームに入ります（ヒントにしたテーマ：${esc(j.themes.join('・'))}）</span>
+      <div class="cands">${j.names.map(n => `<button type="button" class="cand" data-name="${esc(n.name)}"><b>${esc(n.name)}</b><span>${esc(n.formula)}</span></button>`).join('')}</div>
+      <div class="btns" style="margin-top:8px"><button type="button" class="mini" id="closeNames">閉じる</button></div>`;
+    box.querySelectorAll('.cand').forEach(b => b.onclick = () => { $('radioName').value = b.dataset.name; localStorage.setItem('radioName', b.dataset.name); box.classList.add('hidden'); });
+    $('closeNames').onclick = () => box.classList.add('hidden');
+  } catch (e) {
+    box.innerHTML = `<span class="err">作れませんでした：${esc(e.message)}</span>`;
+  } finally {
+    btn.disabled = false; btn.textContent = '困ったらランダムで作る';
+  }
+};
+
+// ---------- メール一覧 ----------
+let openMailId = null;
+async function loadMails() {
+  const qs = new URLSearchParams();
+  if ($('fProgram').value) qs.set('program', $('fProgram').value);
+  if ($('fStatus').value) qs.set('status', $('fStatus').value);
+  if ($('fQ').value.trim()) qs.set('q', $('fQ').value.trim());
+  const list = await api('/api/mails?' + qs);
+  if (!list.length) { $('mailsBody').innerHTML = '<p class="empty">メールはまだありません。「メールを作る」で作った下書きを保存するか、「メールを手で追加」で登録できます。</p>'; return; }
+  $('mailsBody').innerHTML = `<div class="tablewrap"><table class="stack">
+    <thead><tr><th>日付</th><th>状態</th><th>番組</th><th>件名</th><th>放送日</th></tr></thead>
+    <tbody>${list.map(m => `
+      <tr class="mailrow ${m.id === openMailId ? 'open' : ''}" data-id="${m.id}">
+        <td class="nowrap inl">${fmtDate(m.sent_at || m.created_at)}</td>
+        <td class="inl">${badge(m.status)}</td>
+        <td class="inl muted-sp">${esc(m.program_name || '（番組なし）')}</td>
+        <td><b>${esc(m.subject || '（件名なし）')}</b>${m.reaction ? `<br><span class="muted">反応：${esc(m.reaction.slice(0, 40))}</span>` : ''}</td>
+        <td class="nowrap" ${m.aired_at ? 'data-label="放送日"' : ''}>${m.aired_at ? fmtDate(m.aired_at) : ''}</td>
+      </tr>
+      ${m.id === openMailId ? `<tr class="editrow"><td colspan="5">${editorHtml(m)}</td></tr>` : ''}`).join('')}
+    </tbody></table></div>
+    <p class="muted" style="margin:10px 0 0">${list.length}通。行を押すと中身の確認・状態の変更ができます。</p>`;
+  $('mailsBody').querySelectorAll('tr.mailrow').forEach(tr => tr.onclick = () => {
+    const id = Number(tr.dataset.id);
+    openMailId = openMailId === id ? null : id;
+    loadMails();
+  });
+  if (openMailId) bindEditor(list.find(m => m.id === openMailId));
+}
+function editorHtml(m) {
+  const progOpts = programs.map(p => `<option value="${p.id}" ${p.id === m.program_id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  const stOpts = Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${k === m.status ? 'selected' : ''}>${v}</option>`).join('');
+  return `<div class="editor" id="editor">
+    <div class="row">
+      <div><label>番組</label><select id="e_program_id">${progOpts}</select></div>
+      <div><label>状態</label><select id="e_status">${stOpts}</select></div>
+    </div>
+    <div class="row">
+      <div><label>件名</label><input type="text" id="e_subject" value="${esc(m.subject)}"></div>
+      <div><label>送り先</label><input type="text" id="e_target" value="${esc(m.target)}"></div>
+    </div>
+    <label>ラジオネーム</label><input type="text" id="e_radio_name" value="${esc(m.radio_name)}">
+    <label>本文</label><textarea id="e_body" style="min-height:180px">${esc(m.body)}</textarea>
+    <div class="row">
+      <div><label>送った日</label><input type="date" id="e_sent_at" value="${esc(m.sent_at || '')}"></div>
+      <div><label>放送日（読まれた回）</label><input type="date" id="e_aired_at" value="${esc(m.aired_at || '')}"></div>
+    </div>
+    <label>読まれたときの反応<span class="hint">パーソナリティーの返し・自分の感想など</span></label><textarea id="e_reaction">${esc(m.reaction)}</textarea>
+    <label>メモ<span class="hint">ボツの理由の見立て、来年使い回す候補など</span></label><textarea id="e_memo">${esc(m.memo)}</textarea>
+    <div class="btns">
+      <button class="primary" id="e_save">保存</button>
+      <button id="e_copy">本文をコピー</button>
+      <button class="ghost" id="e_close">閉じる</button>
+      <button class="ghost danger" id="e_delete">このメールを削除</button>
+    </div>
+    ${m.model ? `<p class="muted" style="margin:8px 0 0">作成：${esc([m.plan, m.model, m.style].filter(Boolean).join('・'))}／登録 ${esc(m.created_at)}</p>` : ''}
+  </div>`;
+}
+function bindEditor(m) {
+  if (!m) return;
+  $('editor').onclick = e => e.stopPropagation();
+  $('e_status').onchange = () => { if ($('e_status').value !== 'draft' && !$('e_sent_at').value) $('e_sent_at').value = today(); };
+  $('e_save').onclick = async () => {
+    const body = {};
+    ['program_id','status','subject','target','radio_name','body','sent_at','aired_at','reaction','memo'].forEach(f => body[f] = $('e_' + f).value);
+    try { await api('/api/mails/' + m.id, { method: 'PUT', body }); toast('保存しました'); loadMails(); }
+    catch (e) { toast('保存できませんでした：' + e.message); }
+  };
+  $('e_copy').onclick = async () => {
+    const name = $('e_radio_name').value.trim();
+    await navigator.clipboard.writeText((name ? `ラジオネーム：${name}\n\n` : '') + $('e_body').value);
+    toast('本文をコピーしました');
+  };
+  $('e_close').onclick = () => { openMailId = null; loadMails(); };
+  $('e_delete').onclick = async () => {
+    if (!confirm('このメールを削除しますか？')) return;
+    await api('/api/mails/' + m.id, { method: 'DELETE' });
+    openMailId = null; toast('削除しました'); loadMails();
+  };
+}
+['fProgram', 'fStatus'].forEach(id => $(id).onchange = () => { openMailId = null; loadMails(); });
+let qTimer; $('fQ').oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(() => { openMailId = null; loadMails(); }, 300); };
+$('addMail').onclick = async () => {
+  if (!programs.length) { toast('先に「番組」タブで番組を登録してください'); return; }
+  const m = await api('/api/mails', { method: 'POST', body: { program_id: $('fProgram').value || programs[0].id, status: 'sent', sent_at: today(), subject: '', body: '' } });
+  $('fStatus').value = ''; $('fQ').value = '';
+  openMailId = m.id;
+  loadMails();
+};
+
+// ---------- 起動 ----------
+(async () => {
+  const loginErr = new URLSearchParams(location.search).get('login_error');
+  if (loginErr) history.replaceState(null, '', location.pathname + location.hash);
+  let st;
+  try { st = await api('/api/me'); } catch { return showLogin(loginErr); }
+  $('app').classList.remove('hidden');
+  $('userName').textContent = st.user.name || st.user.email || '';
+  if (st.user.picture) { $('userPic').src = st.user.picture; $('userPic').classList.remove('hidden'); }
+  showLimits(st.limits);
+  $('radioName').value = localStorage.getItem('radioName') || '';
+  $('prefecture').value = localStorage.getItem('prefecture') || '';
+  const paidInput = document.querySelector('input[name=plan][value=paid]');
+  if (!st.paid) { paidInput.disabled = true; $('paidLabel').classList.add('disabled'); $('paidLabel').querySelector('span').textContent = st.paidEnabled === false ? '有料版（準備中）' : '有料版（キー未設定）'; }
+  else if (localStorage.getItem('plan') === 'paid') paidInput.checked = true;
+  updatePlan();
+  await loadPrograms();
+  openProgram(null);
+  showTab(location.hash.slice(1) || (programs.length ? 'dash' : 'programs'));
+})();
+</script>
+</body>
+</html>
