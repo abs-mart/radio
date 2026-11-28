@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ラジオ投稿メール管理</title>
+<title>ぐろちゃんのおたよりスタジオ｜ABS Mart</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,7 +39,7 @@
 
   /* ヘッダー（アルミパネル＋アナログチューナー窓） */
   header {
-    background: linear-gradient(180deg, #e7e6e0 0%, #d4d3cc 100%);
+    background: linear-gradient(115deg, #181a2a, #31252b);
     border-bottom: 2px solid #8f938b;
     box-shadow: 0 3px 10px rgba(0,0,0,.12);
     padding: 14px 28px 16px;
@@ -50,8 +50,7 @@
     gap: 10px 16px; margin-bottom: 12px; flex-wrap: wrap;
   }
   .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  header h1 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: .04em; color: var(--ink); }
-  .station-meta { font-size: 11px; letter-spacing: .12em; color: #5c615b; font-weight: 700; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: .04em; color: #fff7ee; }
   .onair {
     display: inline-flex; align-items: center; gap: 6px;
     font-family: "JetBrains Mono", monospace;
@@ -222,6 +221,35 @@
     z-index: 20; max-width: 90vw; box-shadow: 0 6px 20px rgba(0,0,0,.35);
   }
 
+  /* チューナーの下に投稿メモと下書きを並べる。 */
+  #tab-create .grid2 { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  #tab-create .compose-panel { border-top: 3px solid #555b53; }
+  .destinations { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+  .destinations > div { min-width: 0; }
+  .destinations label { margin-top: 0; }
+  .memo-label { margin: 19px 0 8px; font-size: 1rem; }
+  #content {
+    display: block; min-height: 9rem; padding: 12px 15px; font-size: 1rem; line-height: 1.8rem;
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(1.8rem - 1px), #ded7c7 1.8rem) 0 12px / 100% 1.8rem, #fffcf3;
+  }
+  #mailSettings { margin: 12px 0; border-block: 1px solid var(--line-soft); }
+  #mailSettings summary { cursor: pointer; padding: 11px 2px; font-size: .875rem; }
+  #settingsSummary { color: var(--sub); margin-left: 10px; overflow-wrap: anywhere; }
+  .settings-body { padding: 0 0 14px; }
+  .settings-body .check { margin-bottom: 12px; }
+  .settings-body label[for=radioName] { display: inline-block; }
+  .settings-body .seg input { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .settings-body .seg label:focus-within { outline: 2px solid var(--accent); outline-offset: -3px; }
+  #generate { padding: 9px 22px; font-size: .95rem; }
+  #tab-create #result .empty { padding: 5px 0; }
+  @media (max-width: 860px) {
+    #tab-create .grid2 { grid-template-columns: minmax(0,1fr); }
+  }
+  @media (max-width: 640px) {
+    #generate { width: 100%; }
+    #content { min-height: 7rem; }
+  }
+
   /* 表 */
   .tablewrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -282,12 +310,23 @@
 
   /* 番組・ユーザーバー・ログイン */
   .proglist { display: flex; flex-direction: column; gap: 7px; }
+  .program-guide { display: flex; align-items: center; gap: 8px; }
+  .program-guide img { width: 108px; height: 108px; flex: none; margin-inline: -17px; }
+  .program-guide p {
+    position: relative; margin: 0; padding: 10px 14px; background: #fffaf0;
+    border: 1px solid #cbbda8; border-radius: 10px; font-size: 15px; font-weight: 700;
+  }
+  .program-guide p::before {
+    content: ""; position: absolute; left: -5px; top: calc(50% - 4px); width: 8px; height: 8px;
+    background: inherit; border: solid #cbbda8; border-width: 0 0 1px 1px; transform: rotate(45deg);
+  }
+  .program-guide p span { display: inline-block; }
   .proglist button { text-align: left; }
   .proglist button.sel {
     background: var(--dark); border-color: #161917; border-bottom: 2px solid #ff6b2b;
     color: var(--amber); box-shadow: inset 0 2px 5px rgba(0,0,0,.45);
   }
-  .userbar { display: flex; align-items: center; gap: 9px; font-size: 12px; color: #434843; flex-wrap: wrap; }
+  .userbar { display: flex; align-items: center; gap: 9px; font-size: 12px; color: #eee8e1; flex-wrap: wrap; }
   .header-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .bgmbar {
     display: inline-flex; align-items: center; gap: 8px;
@@ -326,28 +365,75 @@
   }
   .userbar .short { display: none; }
 
-  #login { max-width: 560px; margin: 52px auto; padding: 0 18px; }
-  #login .brand { margin-bottom: 8px; }
-  #login h1 { font-size: 22px; font-weight: 900; margin: 0; letter-spacing: .04em; }
-  #login .lead { color: #4b504a; margin: 10px 0 18px; }
-  #login ul { padding-left: 1.2em; margin: 14px 0 0; color: #4b504a; font-size: 13px; }
-  #login a:not(.gbtn) { color: #a83c10; }
+  /* 入口は放送室の絵と、操作できる文字・ボタンを分ける。 */
+  #login {
+    color: #fff7ee; background: #141523; min-height: 100svh;
+    font-size: 1rem; --gutter: clamp(24px, 5vw, 84px);
+  }
+  .studio-stage {
+    position: relative; isolation: isolate; overflow: hidden;
+    max-width: 1800px; margin: auto; display: grid;
+    grid-template-columns: 46% 54%; grid-template-rows: auto 1fr;
+    min-height: clamp(560px, 75svh, 800px);
+    background: linear-gradient(115deg,#1a1b2e,#191725 51%,#201922);
+  }
+  .studio-art { position: absolute; inset: 0 0 0 42%; z-index: -1; }
+  .studio-art img { width: 100%; height: 100%; object-fit: cover; object-position: 53% 40%; }
+  @media (min-width: 760.01px) {
+    .studio-art {
+      mask-image: linear-gradient(90deg, transparent, rgba(0,0,0,.04) 5%, rgba(0,0,0,.16) 10%, rgba(0,0,0,.5) 19%, rgba(0,0,0,.84) 28%, rgba(0,0,0,.96) 33%, black 38%);
+    }
+  }
+  .mart-link {
+    grid-column: 1; justify-self: start; margin: 34px 0 0 var(--gutter);
+    font: 800 1.45rem/1.2 "Helvetica Neue",Arial,sans-serif; letter-spacing: -.045em;
+    color: #fff7ee; text-decoration: none;
+  }
+  .studio-copy {
+    grid-column: 1; align-self: center; position: relative;
+    padding: 48px 0 70px var(--gutter);
+  }
+  .studio-copy h1 { margin: 0; color: #fff9ef; font-size: clamp(2.25rem,4.25vw,4.8rem); line-height: 1.26; font-weight: 900; letter-spacing: -.055em; }
+  .studio-copy h1 span { display: block; }
+  .studio-copy .lead { margin: 1.4rem 0 1.8rem; line-height: 1.95; color: #e6e1e0; }
+  .studio-copy .lead span { display: inline-block; }
   .gbtn {
-    display: inline-flex; align-items: center; gap: 10px;
-    font-weight: 700; padding: 11px 20px; border-radius: 4px;
-    border: 1px solid #9fa39b; border-bottom: 3px solid #7c8078;
-    background: #fff; color: #1f1f1f; text-decoration: none; font-size: 15px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 13px;
+    border-radius: 12px; background: #fffaf3; color: #211e25; text-decoration: none;
+    min-height: 54px; padding: 12px 30px; font-weight: 700; font-size: 1.06rem;
+    box-shadow: 0 3px 0 #aba29f;
   }
-  .gbtn:hover { background: #faf9f6; }
-  .gbtn svg { width: 18px; height: 18px; flex-shrink: 0; }
-  .devlogin { margin-top: 14px; font-size: 13px; color: var(--warn); }
-  .devlogin a { margin-right: 10px; }
-  footer { max-width: 1160px; width: 100%; margin: 0 auto; padding: 0 28px 28px; font-size: 12px; color: #525751; }
-  footer a { color: var(--ink); }
+  .gbtn:hover { background: #fff; }
+  .gbtn svg { width: 22px; height: 22px; }
+  #login a:focus-visible { outline: 3px solid #85d8ca; outline-offset: 4px; }
+  #login .err { color: #ffb7a6; }
+  .studio-info {
+    max-width: 1800px; margin: auto; border-top: 1px solid #484353;
+    padding: 27px var(--gutter) 30px; display: grid; gap: 24px 7%;
+    grid-template-columns: 1fr 1.5fr; background: #191a28;
+    font-size: .875rem; color: #d4d2d8;
+  }
+  .studio-info h2 { margin: 0 0 8px; padding: 0; border: 0; color: #fff7ee; font-size: 1rem; }
+  .studio-info p { margin: 0; }
+  .studio-info a { color: #b0dfd7; text-underline-offset: 3px; }
+  .devlogin { grid-column: 1/-1; border-top: 1px solid #393948; padding-top: 13px; font-size: .8rem; }
+  .devlogin a { margin-right: 12px; }
 
-  @media (max-width: 1140px) {
-    .station-meta { display: none; }
+  @media (max-width: 760px) {
+    .studio-stage { display: flex; flex-direction: column; min-height: 0; }
+    .studio-art { position: relative; inset: auto; z-index: 0; order: 1; }
+    .studio-art img { display: block; aspect-ratio: 4/2.8; object-position: center 38%; }
+    .studio-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg,rgba(18,18,26,.35),transparent 27%,transparent 81%,#1a192a); }
+    .mart-link { position: absolute; top: 17px; left: 20px; margin: 0; font-size: 1.15rem; z-index: 1; text-shadow: 0 1px 5px #111; }
+    .studio-copy { order: 2; align-self: stretch; padding: 16px var(--gutter) 32px; }
+    .studio-copy h1 { font-size: clamp(2.1rem,7.8vw,3rem); }
+    .studio-copy .lead { margin: 14px 0 20px; }
+    .studio-info { grid-template-columns: 1fr; gap: 20px; }
   }
+  footer { max-width: 1160px; width: 100%; margin: 0 auto; padding: 0 28px 28px; text-align: center; font-size: 12px; color: #525751; }
+  footer p { margin: 0; }
+  footer a { display: inline-block; margin-top: 6px; color: var(--ink); }
+
   @media (max-width: 860px) {
     header { padding: 12px 14px 14px; }
     main { padding: 16px 14px 40px; }
@@ -378,21 +464,25 @@
 </head>
 <body>
 <section id="login" class="hidden">
-  <div class="brand">
-    <span class="onair">ON AIR</span>
-    <h1>ラジオ投稿メール管理</h1>
-  </div>
-  <p class="lead">番組ごとの戦略を登録して、ラジオに送るメールの下書きを AI で作り、送ったメールの結果まで記録できます。</p>
-  <div class="card">
-    <p style="margin-top:0">使うには Google アカウントでログインしてください。登録した番組やメールは、ログインした本人だけが見られます。</p>
+  <div class="studio-stage">
+    <a class="mart-link" href="https://abs-mart.net/">ABS Mart</a>
+    <div class="studio-art"><img src="studio.webp" width="1448" height="1086" alt="放送ブースでリスナーのはがきを読み上げるぐろちゃん" fetchpriority="high"></div>
+    <div class="studio-copy">
+      <h1><span>ぐろちゃんの</span><span>おたよりスタジオ</span></h1>
+      <p class="lead"><span>ラジオに送りたい話を、</span><span>投稿メールの下書きに。</span><br><span>読まれたお便りも、</span><span>番組ごとに記録できます。</span></p>
     <a class="gbtn" id="googleLogin" href="#"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Google でログイン</a>
     <div id="loginError" class="err hidden" style="margin-top:12px"></div>
+    </div>
+  </div>
+  <div class="studio-info">
+    <div><h2>無料でできること</h2>
+      <p>AIで作れるのは、1日あたりメールの下書き<span class="limitMail">10</span>回、ラジオネームの候補<span class="limitNames">10</span>回まで。登録した番組とメールは本人だけが見られます。</p>
+    </div>
+    <div><h2>ご利用の前に</h2>
+      <p>下書きにはGoogleのGemini（無料枠）を使います。入力内容がGoogleのサービス改善に使われることがあります。本名や住所などの個人情報は入力しないでください。</p>
+      <a href="terms.html">利用規約とプライバシー</a>
+    </div>
     <div id="devLogin" class="devlogin hidden">開発用（このパソコンでだけ表示）：<a href="/auth/dev-login?as=test1">テスト1で入る</a><a href="/auth/dev-login?as=test2">テスト2で入る</a></div>
-    <ul>
-      <li>下書きづくりには Google の Gemini（無料枠）を使います。無料枠では、入力した内容が Google のサービス改善に使われることがあります。本名・住所・電話番号など、知られたくないことは書かないでください。</li>
-      <li>AI で作れる回数は、1人1日 メール作成 <span class="limitMail">10</span>回・ラジオネーム候補 <span class="limitNames">10</span>回までです。</li>
-      <li>くわしくは <a href="terms.html">利用規約とプライバシー</a> をご覧ください。</li>
-    </ul>
   </div>
 </section>
 
@@ -402,8 +492,8 @@
     <div class="header-top">
       <div class="brand">
         <span class="onair">ON AIR</span>
-        <h1>ラジオ投稿メール管理</h1>
-        <span class="station-meta mono">LISTENER STUDIO</span>
+        <h1>ぐろちゃんのおたよりスタジオ</h1>
+
       </div>
       <div class="header-tools">
         <div class="bgmbar" title="背景BGMの切り替えと音量調整">
@@ -422,19 +512,19 @@
       <div class="tuner-needle" id="tunerNeedle"></div>
     </div>
     <nav>
-      <a href="#dash" data-tab="dash" data-pos="12%"><span class="ch mono">CH.1</span>一覧</a>
+      <a href="#dash" data-tab="dash" data-pos="12%"><span class="ch mono">CH.1</span>投稿状況</a>
       <a href="#create" data-tab="create" data-pos="38%"><span class="ch mono">CH.2</span>メールを作る</a>
-      <a href="#mails" data-tab="mails" data-pos="64%"><span class="ch mono">CH.3</span>メール一覧</a>
-      <a href="#programs" data-tab="programs" data-pos="88%"><span class="ch mono">CH.4</span>番組</a>
+      <a href="#mails" data-tab="mails" data-pos="64%"><span class="ch mono">CH.3</span>投稿履歴</a>
+      <a href="#programs" data-tab="programs" data-pos="88%"><span class="ch mono">CH.4</span>番組設定</a>
     </nav>
   </div>
 </header>
 
 <main>
-  <!-- ========== 一覧 ========== -->
+  <!-- ========== 投稿状況 ========== -->
   <section class="tab" id="tab-dash">
     <div class="card">
-      <h2>番組ごとのようす</h2>
+      <h2>投稿状況</h2>
       <div id="dashBody"></div>
     </div>
   </section>
@@ -442,48 +532,53 @@
   <!-- ========== メールを作る ========== -->
   <section class="tab" id="tab-create">
     <div class="grid2">
-      <div class="card">
+      <div class="card compose-panel">
         <h2>メールを作る<small>「ラジオ投稿のコツ 全28回」に沿って下書きを作ります</small></h2>
-        <div class="seg">
-          <label><input type="radio" name="plan" value="free" checked><span>無料版</span></label>
-          <label id="paidLabel"><input type="radio" name="plan" value="paid"><span>有料版</span></label>
+        <div class="destinations">
+          <div><label for="programSelect">番組</label><select id="programSelect"></select></div>
+          <div><label for="target">送り先</label><select id="target"></select></div>
         </div>
+        <label for="content" class="memo-label">今日はどんなことがありましたか？</label>
+        <textarea id="content" placeholder="例：週末に初めて一人焼肉に行った。思ったより楽しかった。"></textarea>
+        <details id="mailSettings">
+          <summary><b>投稿設定</b><span id="settingsSummary"></span></summary>
+          <div class="settings-body">
+            <div class="row">
+              <div>
+                <label for="radioName">ラジオネーム</label> <button type="button" class="mini" id="randomName">困ったらランダムで作る</button>
+                <input type="text" id="radioName" placeholder="例：駅前の三毛猫">
+              </div>
+              <div style="flex:.6">
+                <label for="prefecture">都道府県<span class="hint">任意</span></label>
+                <input type="text" id="prefecture" placeholder="例：東京都">
+              </div>
+            </div>
+            <div id="nameBox" class="namebox hidden"></div>
+            <label>書き方</label>
+            <div class="seg">
+              <label><input type="radio" name="style" value="面白い"><span>面白い</span></label>
+              <label><input type="radio" name="style" value="普通" checked><span>普通</span></label>
+              <label><input type="radio" name="style" value="真面目"><span>真面目</span></label>
+            </div>
+            <label class="check"><input type="checkbox" id="firstTime"> この番組に送るのは初めて（冒頭に「初メールです！」を入れる）</label>
+            <div class="seg">
+              <label><input type="radio" name="plan" value="free" checked><span>無料版</span></label>
+              <label id="paidLabel"><input type="radio" name="plan" value="paid"><span>有料版</span></label>
+            </div>
+          </div>
+        </details>
+        <button class="primary" id="generate">下書きを作る</button>
+        <div id="error" class="err hidden" role="alert"></div>
         <p class="plannote" id="planNote"></p>
-        <label>番組</label>
-        <select id="programSelect"></select>
-        <div class="row">
-          <div>
-            <label>ラジオネーム <button type="button" class="mini" id="randomName">困ったらランダムで作る</button></label>
-            <input type="text" id="radioName" placeholder="例：駅前の三毛猫">
-          </div>
-          <div style="flex:.6">
-            <label>都道府県<span class="hint">任意</span></label>
-            <input type="text" id="prefecture" placeholder="例：東京都">
-          </div>
-        </div>
-        <div id="nameBox" class="namebox hidden"></div>
-        <label>送り先</label>
-        <select id="target"></select>
-        <label>書き方</label>
-        <div class="seg">
-          <label><input type="radio" name="style" value="面白い"><span>面白い</span></label>
-          <label><input type="radio" name="style" value="普通" checked><span>普通</span></label>
-          <label><input type="radio" name="style" value="真面目"><span>真面目</span></label>
-        </div>
-        <label>書きたい内容<span class="hint">短いメモでいい</span></label>
-        <textarea id="content" style="min-height:110px" placeholder="例：週末に初めて一人焼肉に行った。思ったより楽しかった"></textarea>
-        <label class="check"><input type="checkbox" id="firstTime"> この番組に送るのは初めて（冒頭に「初メールです！」を入れる）</label>
-        <div class="btns"><button class="primary" id="generate">下書きを作る</button></div>
-        <div id="error" class="err hidden"></div>
       </div>
-      <div class="card" id="result"><p class="empty">ここに下書きが出ます。気に入った案は「下書きとして保存」か「送ったとして記録」でメール一覧に残せます。</p></div>
+      <div class="card" id="result"><h2>下書き</h2><p class="empty">作成したメールがここに並びます。気に入った案を選んで保存できます。</p></div>
     </div>
   </section>
 
-  <!-- ========== メール一覧 ========== -->
+  <!-- ========== 投稿履歴 ========== -->
   <section class="tab" id="tab-mails">
     <div class="card">
-      <h2>メール一覧</h2>
+      <h2>投稿履歴</h2>
       <div class="filters">
         <div><label>番組</label><select id="fProgram"></select></div>
         <div><label>状態</label>
@@ -500,13 +595,17 @@
   <section class="tab" id="tab-programs">
     <div class="grid-prog">
       <div class="card">
-        <h2>番組</h2>
+        <h2>番組設定</h2>
         <div class="proglist" id="progList"></div>
         <div class="btns"><button class="primary" id="newProgram">新しい番組を登録</button></div>
       </div>
       <div class="card" id="programForm">
         <h2 id="formTitle">新しい番組を登録</h2>
-        <label>番組名</label>
+        <div class="program-guide hidden" id="firstProgramGuide">
+          <img src="gurochan-guide.png" width="1254" height="1254" loading="lazy" alt="ぐろちゃん">
+          <p><span>いつも聴いてる番組、</span><span>ひとつ教えて！</span></p>
+        </div>
+        <label for="p_name">番組名</label>
         <input type="text" id="p_name" placeholder="例：〇〇と△△の□□ラジオ">
         <label>パーソナリティー<span class="hint">番組タイトルの順に</span></label>
         <input type="text" id="p_personalities" placeholder="例：〇〇、△△">
@@ -522,7 +621,7 @@
             <select id="p_format"><option>生放送</option><option>生放送（番組中にメール募集あり）</option><option>収録</option><option>収録（二本録り）</option><option>わからない</option></select>
           </div>
         </div>
-        <label>時間帯・曜日<span class="hint">「土曜」のように曜日を入れると、一覧に次の放送日が出ます</span></label>
+        <label>時間帯・曜日<span class="hint">「土曜」のように曜日を入れると、「投稿状況」に次の放送日が出ます</span></label>
         <input type="text" id="p_timeslot" placeholder="例：毎週土曜 25時〜（深夜）">
         <label>コーナー一覧<span class="hint">1行に1つ。ふつおた以外</span></label>
         <textarea id="p_corners" placeholder="例：&#10;今週のやっちまった&#10;二択で答えて"></textarea>
@@ -541,7 +640,10 @@
     </div>
   </section>
 </main>
-<footer>下書きづくりには Google の Gemini（無料枠）を使います。無料枠では入力した内容が Google のサービス改善に使われることがあるため、知られたくないことは書かないでください。 <a href="terms.html">利用規約とプライバシー</a></footer>
+<footer>
+  <p>下書きには Google の Gemini（無料枠）を使います。入力内容が Google のサービス改善に使われることがあるため、知られたくない情報は入力しないでください。</p>
+  <a href="terms.html">利用規約とプライバシー</a>
+</footer>
 </div>
 
 <script>
@@ -732,6 +834,7 @@ let editingId = null;
 
 async function loadPrograms() {
   programs = await api('/api/programs');
+  $('firstProgramGuide').classList.toggle('hidden', programs.length > 0);
   const opts = programs.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
   const keepF = $('fProgram').value;
   $('programSelect').innerHTML = opts || '<option value="">（番組を先に登録してください）</option>';
@@ -788,7 +891,7 @@ $('deleteProgram').onclick = async () => {
   toast('削除しました');
 };
 
-// ---------- 一覧（ダッシュボード） ----------
+// ---------- 投稿状況（ダッシュボード） ----------
 function nextAir(timeslot) {
   const m = (timeslot || '').match(/([日月火水木金土])曜/);
   if (!m) return '';
@@ -807,7 +910,7 @@ function sendHint(format) {
 }
 async function loadDash() {
   const rows = await api('/api/stats');
-  if (!rows.length) { $('dashBody').innerHTML = '<p class="empty">まだ番組がありません。「番組」タブから登録してください。</p>'; return; }
+  if (!rows.length) { $('dashBody').innerHTML = '<p class="empty">まだ番組がありません。「番組設定」タブから登録してください。</p>'; return; }
   $('dashBody').innerHTML = `<div class="tablewrap"><table class="stack">
     <thead><tr><th>番組</th><th class="num">送った</th><th class="num">読まれた</th><th class="num">採用率</th><th class="num">結果待ち</th><th class="num">下書き</th><th>最後に送った日</th><th>次の放送・送る目安</th><th></th></tr></thead>
     <tbody>${rows.map(r => {
@@ -834,7 +937,16 @@ const PLAN_NOTE = {
   paid: '有料版：上位モデル（Gemini 4 Hydrogen）だけで作ります。1回 約5円（ラジオネームの候補は約2円）。混雑時も質は落としません。',
 };
 const plan = () => document.querySelector('input[name=plan]:checked').value;
-function updatePlan() { localStorage.setItem('plan', plan()); $('planNote').textContent = PLAN_NOTE[plan()]; }
+function updateSettingsSummary() {
+  const style = document.querySelector('input[name=style]:checked').value;
+  $('settingsSummary').textContent = [$('radioName').value.trim() || '名前未設定', style, plan() === 'paid' ? '有料版' : '無料版'].join(' ／ ');
+}
+$('radioName').addEventListener('input', updateSettingsSummary);
+document.querySelectorAll('input[name=style]').forEach(r => r.addEventListener('change', () => {
+  localStorage.setItem('mailStyle', r.value);
+  updateSettingsSummary();
+}));
+function updatePlan() { localStorage.setItem('plan', plan()); $('planNote').textContent = PLAN_NOTE[plan()]; updateSettingsSummary(); }
 document.querySelectorAll('input[name=plan]').forEach(r => r.onchange = updatePlan);
 
 function checks(body, p, firstTime, ctxNames) {
@@ -842,7 +954,7 @@ function checks(body, p, firstTime, ctxNames) {
   const ctxHit = (ctxNames || []).filter(w => body.includes(w));
   if (ctxHit.length) out.push(['warn', `コンテキストの名前が入っている：${ctxHit.join('・')}`]);
   const n = body.replace(/\s/g, '').length;
-  out.push(n >= 200 && n <= 280 ? ['ok', `${n}字`] : ['warn', `${n}字（目安は250字前後）`]);
+  out.push(n > 0 && n <= 280 ? ['ok', `${n}字`] : ['warn', `${n}字（目安は250字前後）`]);
   const lines = body.trim().split('\n').filter(s => s.trim());
   out.push(/[？?]/.test(lines.slice(-2).join('')) ? ['ok', '質問で終わっている'] : ['warn', '最後が質問になっていない']);
   const ng = ['ユニセックス', 'セックス', '彼氏', '彼女', '古参', '初期から', '昔から聴いて'];
@@ -860,7 +972,7 @@ function checks(body, p, firstTime, ctxNames) {
 async function generate() {
   const content = $('content').value.trim();
   $('error').classList.add('hidden');
-  if (!current()) return showError('先に「番組」タブで番組を登録してください');
+  if (!current()) return showError('先に「番組設定」タブで番組を登録してください');
   if (!content) return showError('書きたい内容を入れてください');
   localStorage.setItem('radioName', $('radioName').value);
   localStorage.setItem('prefecture', $('prefecture').value);
@@ -929,7 +1041,7 @@ function renderResult(j) {
       }});
       b.textContent = st === 'sent' ? '記録しました' : '保存しました';
       b.disabled = true;
-      toast(st === 'sent' ? '送ったメールとして記録しました（メール一覧で見られます）' : '下書きとして保存しました');
+      toast(st === 'sent' ? '送ったメールとして記録しました（投稿履歴で見られます）' : '下書きとして保存しました');
     } catch (e) { toast('保存できませんでした：' + e.message); }
   });
 }
@@ -946,7 +1058,7 @@ $('randomName').onclick = async () => {
     box.innerHTML = `<span class="muted">押すとラジオネームに入ります（ヒントにしたテーマ：${esc(j.themes.join('・'))}）</span>
       <div class="cands">${j.names.map(n => `<button type="button" class="cand" data-name="${esc(n.name)}"><b>${esc(n.name)}</b><span>${esc(n.formula)}</span></button>`).join('')}</div>
       <div class="btns" style="margin-top:8px"><button type="button" class="mini" id="closeNames">閉じる</button></div>`;
-    box.querySelectorAll('.cand').forEach(b => b.onclick = () => { $('radioName').value = b.dataset.name; localStorage.setItem('radioName', b.dataset.name); box.classList.add('hidden'); });
+    box.querySelectorAll('.cand').forEach(b => b.onclick = () => { $('radioName').value = b.dataset.name; localStorage.setItem('radioName', b.dataset.name); updateSettingsSummary(); box.classList.add('hidden'); });
     $('closeNames').onclick = () => box.classList.add('hidden');
   } catch (e) {
     box.innerHTML = `<span class="err">作れませんでした：${esc(e.message)}</span>`;
@@ -955,7 +1067,7 @@ $('randomName').onclick = async () => {
   }
 };
 
-// ---------- メール一覧 ----------
+// ---------- 投稿履歴 ----------
 let openMailId = null;
 async function loadMails() {
   const qs = new URLSearchParams();
@@ -1038,7 +1150,7 @@ function bindEditor(m) {
 ['fProgram', 'fStatus'].forEach(id => $(id).onchange = () => { openMailId = null; loadMails(); });
 let qTimer; $('fQ').oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(() => { openMailId = null; loadMails(); }, 300); };
 $('addMail').onclick = async () => {
-  if (!programs.length) { toast('先に「番組」タブで番組を登録してください'); return; }
+  if (!programs.length) { toast('先に「番組設定」タブで番組を登録してください'); return; }
   const m = await api('/api/mails', { method: 'POST', body: { program_id: $('fProgram').value || programs[0].id, status: 'sent', sent_at: today(), subject: '', body: '' } });
   $('fStatus').value = ''; $('fQ').value = '';
   openMailId = m.id;
@@ -1060,6 +1172,8 @@ $('addMail').onclick = async () => {
   const paidInput = document.querySelector('input[name=plan][value=paid]');
   if (!st.paid) { paidInput.disabled = true; $('paidLabel').classList.add('disabled'); $('paidLabel').querySelector('span').textContent = st.paidEnabled === false ? '有料版（準備中）' : '有料版（キー未設定）'; }
   else if (localStorage.getItem('plan') === 'paid') paidInput.checked = true;
+  const savedStyle = Array.from(document.querySelectorAll('input[name=style]')).find(r => r.value === localStorage.getItem('mailStyle'));
+  if (savedStyle) savedStyle.checked = true;
   updatePlan();
   await loadPrograms();
   openProgram(null);
