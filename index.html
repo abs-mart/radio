@@ -171,14 +171,14 @@
   .row > * { flex: 1; min-width: 0; }
 
   /* 物理スイッチ風ボタン */
-  button {
+  button, .adoption-note a {
     font: inherit; font-size: 13px; font-weight: 700;
     border-radius: 4px; padding: 8px 15px; cursor: pointer;
     background: linear-gradient(180deg, #faf9f6 0%, #e1e0da 100%);
     color: var(--ink); border: 1px solid #8c9088; border-bottom: 3px solid #72766f;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.8);
   }
-  button:hover:not(:disabled) { filter: brightness(1.03); }
+  button:hover:not(:disabled), .adoption-note a:hover { filter: brightness(1.03); }
   button:active:not(:disabled) { transform: translateY(1px); border-bottom-width: 2px; }
   button.primary {
     background: linear-gradient(180deg, var(--accent-hi) 0%, #c74612 100%);
@@ -214,6 +214,13 @@
   .empty { color: var(--sub); font-size: 14px; padding: 18px 4px; margin: 0; }
   .err { color: #b92b1c; font-weight: 700; font-size: 13px; margin-top: 10px; white-space: pre-wrap; }
   .hidden { display: none !important; }
+  .adoption-note { margin: 12px 0; padding: 12px 16px; border-left: 3px solid #58755a; background: #f3f6ee; }
+  .adoption-note p { margin: 4px 0; }
+  .adoption-note .btns { margin-top: 10px; }
+  .adoption-note a {
+    display: inline-flex; align-items: center; text-decoration: none;
+    color: #244b33; background: linear-gradient(#f6fbf4, #d7e7d7); border-color: #77917c;
+  }
   .toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
     background: var(--dark); color: var(--amber); border: 1px solid #565a54;
@@ -587,6 +594,14 @@
         <div style="flex:2 1 220px"><label>検索</label><input type="search" id="fQ" placeholder="件名・本文・メモから探す"></div>
         <div style="flex:0 0 auto"><button id="addMail">メールを手で追加</button></div>
       </div>
+      <section id="adoptionNote" class="adoption-note hidden" tabindex="-1" aria-labelledby="adoptionTitle">
+        <strong id="adoptionTitle">おたより採用、おめでとうございます！</strong>
+        <p id="adoptionTip" class="hidden">おたよりづくりにスタジオが役立ったら、よかったら応援してくださいね。</p>
+        <div class="btns">
+          <a id="adoptionLink" class="hidden" target="_blank" rel="noopener noreferrer">スタジオを応援する（金額は任意）</a>
+          <button id="dismissAdoption" class="small ghost" type="button">閉じる</button>
+        </div>
+      </section>
       <div id="mailsBody"></div>
     </div>
   </section>
@@ -814,6 +829,7 @@ let programs = [];
 
 // ---------- タブ ----------
 function showTab(name) {
+  $('adoptionNote').classList.add('hidden');
   if (!['dash', 'create', 'mails', 'programs'].includes(name)) name = 'dash';
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   document.querySelectorAll('nav a').forEach(a => {
@@ -1068,6 +1084,23 @@ $('randomName').onclick = async () => {
 };
 
 // ---------- 投稿履歴 ----------
+// テスト決済はローカルのみ。本番のリンクを設定するまでは、お祝いだけを表示する。
+const SUPPORT_PAYMENT_LINK = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+  ? 'https://buy.stripe.com/test_3cI9AU1jcc9i7ue8Xp7Vm00'
+  : '';
+$('dismissAdoption').onclick = () => {
+  $('adoptionNote').classList.add('hidden');
+  ($('e_save') || $('fStatus')).focus();
+};
+function showAdoptionNote() {
+  if (SUPPORT_PAYMENT_LINK) {
+    $('adoptionLink').href = SUPPORT_PAYMENT_LINK;
+    $('adoptionLink').classList.remove('hidden');
+    $('adoptionTip').classList.remove('hidden');
+  }
+  $('adoptionNote').classList.remove('hidden');
+  $('adoptionNote').focus();
+}
 let openMailId = null;
 async function loadMails() {
   const qs = new URLSearchParams();
@@ -1132,8 +1165,21 @@ function bindEditor(m) {
   $('e_save').onclick = async () => {
     const body = {};
     ['program_id','status','subject','target','radio_name','body','sent_at','aired_at','reaction','memo'].forEach(f => body[f] = $('e_' + f).value);
-    try { await api('/api/mails/' + m.id, { method: 'PUT', body }); toast('保存しました'); loadMails(); }
+    const saveButton = $('e_save');
+    saveButton.disabled = true;
+    try {
+      await api('/api/mails/' + m.id, { method: 'PUT', body });
+      if (m.status !== 'read' && body.status === 'read' && $('tab-mails').classList.contains('active')) {
+        showAdoptionNote();
+      } else {
+        $('adoptionNote').classList.add('hidden');
+        toast('保存しました');
+      }
+      m.status = body.status;
+      loadMails();
+    }
     catch (e) { toast('保存できませんでした：' + e.message); }
+    finally { saveButton.disabled = false; }
   };
   $('e_copy').onclick = async () => {
     const name = $('e_radio_name').value.trim();
