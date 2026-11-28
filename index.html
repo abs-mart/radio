@@ -1084,17 +1084,20 @@ $('randomName').onclick = async () => {
 };
 
 // ---------- 投稿履歴 ----------
-// テスト決済はローカルのみ。本番のリンクを設定するまでは、お祝いだけを表示する。
-const SUPPORT_PAYMENT_LINK = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
-  ? 'https://buy.stripe.com/test_3cI9AU1jcc9i7ue8Xp7Vm00'
-  : '';
+// 掲載先ごとに決済リンクを限定する。
+let supportPaymentLink = '';
+if (location.hostname === 'abs-mart.net') {
+  supportPaymentLink = 'https://buy.stripe.com/6oU8wR5SP7Cc4fF50T67S00';
+} else if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+  supportPaymentLink = 'https://buy.stripe.com/test_3cI9AU1jcc9i7ue8Xp7Vm00';
+}
 $('dismissAdoption').onclick = () => {
   $('adoptionNote').classList.add('hidden');
   ($('e_save') || $('fStatus')).focus();
 };
 function showAdoptionNote() {
-  if (SUPPORT_PAYMENT_LINK) {
-    $('adoptionLink').href = SUPPORT_PAYMENT_LINK;
+  if (supportPaymentLink) {
+    $('adoptionLink').href = supportPaymentLink;
     $('adoptionLink').classList.remove('hidden');
     $('adoptionTip').classList.remove('hidden');
   }
