@@ -5,141 +5,383 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ラジオ投稿メール管理</title>
 <link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f6f4ef; --card: #fff; --ink: #1f2430; --sub: #5d6472; --line: #e3dfd6;
-    --accent: #c8402f; --accent-soft: #fbeae6; --ok: #2f7d4f; --ok-soft: #e6f3eb; --warn: #9a6200; --warn-soft: #fbf0d9;
-    --blue: #2b5c8a; --blue-soft: #e5eef7; --gray-soft: #eeece7;
+    --bg: #dcdbd5; --panel: #f5f4ef; --panel-sub: #ecebe4; --ink: #1b1f1d; --sub: #5b605a;
+    --line: #9fa39b; --line-soft: #d1d3cb; --dark: #232724; --amber: #ffbe55; --vfd: #9cf6c7;
+    --accent: #d94f15; --accent-hi: #ea6227; --accent-lo: #b33d0c; --accent-soft: #fdf2ec;
+    --ok: #1f5c35; --ok-soft: #e3f0e7; --ok-line: #a9cfb6;
+    --warn: #8a5108; --warn-soft: #f8ebd3; --warn-line: #dfc08a;
+    --blue: #1e4d7a; --blue-soft: #e3edf7; --blue-line: #b2cbe3;
+    --gray-soft: #e5e4dd;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif; font-size: 15px; line-height: 1.7; }
-  header { padding: 18px 28px 0; }
-  header h1 { margin: 0; font-size: 22px; letter-spacing: .02em; }
-  .onair { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: #fff; background: var(--accent); border-radius: 4px; padding: 1px 7px; vertical-align: 3px; margin-right: 8px; }
-  nav { display: flex; gap: 4px; margin-top: 12px; border-bottom: 1px solid var(--line); overflow-x: auto; }
-  nav a { padding: 8px 16px; color: var(--sub); text-decoration: none; font-weight: 600; font-size: 14px; border-bottom: 3px solid transparent; white-space: nowrap; }
-  nav a.active { color: var(--accent); border-bottom-color: var(--accent); }
-  main { padding: 18px 28px 40px; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background-color: var(--bg);
+    background-image: repeating-linear-gradient(
+      0deg,
+      rgba(255,255,255,.16) 0px,
+      rgba(255,255,255,.16) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    color: var(--ink);
+    font-family: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  .mono { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+  #app { min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; }
+
+  /* ヘッダー（アルミパネル＋アナログチューナー窓） */
+  header {
+    background: linear-gradient(180deg, #e7e6e0 0%, #d4d3cc 100%);
+    border-bottom: 2px solid #8f938b;
+    box-shadow: 0 3px 10px rgba(0,0,0,.12);
+    padding: 14px 28px 16px;
+  }
+  .header-inner { max-width: 1160px; margin: 0 auto; }
+  .header-top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px 16px; margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: .04em; color: var(--ink); }
+  .station-meta { font-size: 11px; letter-spacing: .12em; color: #5c615b; font-weight: 700; }
+  .onair {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px; font-weight: 700; letter-spacing: .14em;
+    color: #ff9f1c; background: var(--dark);
+    border: 1px solid #595d57; border-radius: 3px;
+    padding: 3px 9px; white-space: nowrap;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.6);
+  }
+  .onair::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%;
+    background: #ff6b2b; box-shadow: 0 0 6px #ff6b2b;
+  }
+
+  /* アナログ・チューナー窓 */
+  .tuner-window {
+    position: relative;
+    background: linear-gradient(180deg, #131815 0%, #1b221e 60%, #141916 100%);
+    border: 2px solid #565a54; border-radius: 5px;
+    padding: 9px 18px 8px; margin-bottom: 10px;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.6);
+    overflow: hidden;
+  }
+  .tuner-wave {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 1;
+    opacity: 0; transition: opacity .28s ease;
+  }
+  .tuner-window.playing .tuner-wave { opacity: 1; }
+  .tuner-scale {
+    position: relative; z-index: 2;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    font-size: 11px; color: #d6c59f; letter-spacing: .08em;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(255, 196, 107, .28);
+  }
+  .tuner-ticks {
+    position: relative; z-index: 2;
+    height: 10px; margin-top: 4px;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(255, 209, 130, .45) 0px,
+      rgba(255, 209, 130, .45) 1px,
+      transparent 1px,
+      transparent 16px
+    );
+  }
+  .tuner-needle {
+    position: absolute; top: 4px; bottom: 4px; width: 3px; z-index: 3;
+    background: #ff5a1f;
+    box-shadow: 0 0 10px #ff5a1f, 0 0 4px #ff9f1c;
+    left: 12%;
+    transition: left .32s cubic-bezier(.22, 1, .36, 1);
+    pointer-events: none;
+  }
+  .tuner-needle::before {
+    content: ""; position: absolute; top: 0; left: -3px;
+    border-left: 4.5px solid transparent;
+    border-right: 4.5px solid transparent;
+    border-top: 6px solid #ff5a1f;
+  }
+
+  /* プリセットボタン風タブ */
+  nav { display: grid; grid-template-columns: repeat(4, minmax(110px, 1fr)); gap: 8px; }
+  nav a {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 8px 12px; color: #2c312d; text-decoration: none;
+    font-weight: 700; font-size: 13px; white-space: nowrap;
+    background: linear-gradient(180deg, #f1f0eb 0%, #d8d7d0 100%);
+    border: 1px solid #8f938b; border-bottom: 3px solid #757972; border-radius: 4px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  nav a .ch { font-size: 11px; color: #6c716a; font-weight: 700; }
+  nav a:hover { background: #f7f6f2; }
+  nav a.active {
+    background: var(--dark); color: var(--amber);
+    border-color: #161917; border-bottom: 2px solid #ff6b2b;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,.5);
+    transform: translateY(1px);
+  }
+  nav a.active .ch { color: #ff8c42; }
+
+  main { max-width: 1160px; width: 100%; margin: 0 auto; padding: 22px 28px 44px; flex: 1; }
   .tab { display: none; }
   .tab.active { display: block; }
-  .grid2 { display: grid; grid-template-columns: minmax(320px, 460px) 1fr; gap: 20px; align-items: start; }
-  .grid-prog { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start; }
-  @media (max-width: 860px) {
-    header { padding: 14px 14px 0; } main { padding: 14px 14px 40px; }
-    .grid2, .grid-prog { grid-template-columns: 1fr; }
-    nav a { padding: 8px 10px; }
+  .grid2 { display: grid; grid-template-columns: minmax(320px, 460px) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .grid-prog { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 20px 22px;
+    min-width: 0;
+    box-shadow: 0 2px 0 #b8bbb3, inset 0 1px 0 #fff;
   }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; min-width: 0; }
   .card + .card { margin-top: 16px; }
   .grid2 > .card + .card, .grid-prog > .card + .card { margin-top: 0; }
-  h2 { margin: 0 0 12px; font-size: 16px; }
-  h2 small { font-weight: 400; color: var(--sub); font-size: 12px; margin-left: 6px; }
-  label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
-  label .hint { font-weight: 400; color: var(--sub); font-size: 12px; margin-left: 4px; }
-  input[type=text], input[type=date], input[type=search], select, textarea { width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
-  textarea { resize: vertical; min-height: 70px; }
+  h2 {
+    margin: 0 0 14px; padding-bottom: 10px;
+    font-size: 16px; font-weight: 900; letter-spacing: .03em;
+    border-bottom: 2px solid #2b302d;
+  }
+  h2 small { display: block; font-weight: 400; color: var(--sub); font-size: 12px; margin: 3px 0 0; }
+  label { display: block; font-size: 13px; font-weight: 700; color: #2b302d; margin: 13px 0 4px; }
+  label .hint { font-weight: 400; color: #676c66; font-size: 12px; margin-left: 5px; }
+  input[type=text], input[type=date], input[type=search], select, textarea {
+    width: 100%; font: inherit; font-size: 14px; color: var(--ink);
+    background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 8px 11px;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.07);
+  }
+  textarea { resize: vertical; min-height: 76px; }
   input[type=search] { -webkit-appearance: none; appearance: none; }
-  input:focus, select:focus, textarea:focus { outline: 2px solid #f0b7ad; border-color: var(--accent); }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(217,79,21,.22);
+  }
   .row { display: flex; gap: 10px; align-items: flex-end; }
   .row > * { flex: 1; min-width: 0; }
-  button { font: inherit; font-size: 14px; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--ink); }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+
+  /* 物理スイッチ風ボタン */
+  button {
+    font: inherit; font-size: 13px; font-weight: 700;
+    border-radius: 4px; padding: 8px 15px; cursor: pointer;
+    background: linear-gradient(180deg, #faf9f6 0%, #e1e0da 100%);
+    color: var(--ink); border: 1px solid #8c9088; border-bottom: 3px solid #72766f;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  button:hover:not(:disabled) { filter: brightness(1.03); }
+  button:active:not(:disabled) { transform: translateY(1px); border-bottom-width: 2px; }
+  button.primary {
+    background: linear-gradient(180deg, var(--accent-hi) 0%, #c74612 100%);
+    border-color: #a1370c; border-bottom: 3px solid #7d2907; color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
+  }
   button:disabled { opacity: .6; cursor: wait; }
-  button.ghost { background: transparent; }
-  button.danger { color: var(--accent); }
-  button.small { font-size: 12px; padding: 3px 10px; }
-  button.mini { font-size: 12px; padding: 1px 9px; margin-left: 6px; font-weight: 400; color: var(--accent); border-color: #f0c9c1; }
+  button.ghost {
+    background: transparent; border-color: #b5b8b0; border-bottom-width: 2px;
+    box-shadow: none; color: #3d423e;
+  }
+  button.ghost:hover:not(:disabled) { background: rgba(0,0,0,.04); }
+  button.danger { color: #b92b1c; border-color: #d7a39c; }
+  button.small { font-size: 12px; padding: 4px 10px; border-bottom-width: 2px; }
+  button.mini {
+    font-size: 11px; padding: 2px 9px; margin-left: 6px; font-weight: 700;
+    border-bottom-width: 2px; color: #a83c10; border-color: #c98f76; background: #fdf3ee;
+  }
   .btns { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
-  .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-  .seg label { flex: 1; margin: 0; font-weight: 600; text-align: center; padding: 8px 0; cursor: pointer; border-right: 1px solid var(--line); font-size: 14px; }
+
+  .seg { display: flex; background: #e3e2dc; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .seg label {
+    flex: 1; margin: 0; font-weight: 700; text-align: center; padding: 8px 4px;
+    cursor: pointer; border-right: 1px solid #b5b8b0; font-size: 13px; color: #464b46;
+  }
   .seg label:last-child { border-right: 0; }
   .seg input { display: none; }
-  .seg label:has(input:checked) { background: var(--accent-soft); color: var(--accent); }
-  .seg label.disabled { color: #b8b3a8; cursor: not-allowed; background: #f3f1ec; }
+  .seg label:has(input:checked) { background: var(--dark); color: var(--amber); }
+  .seg label.disabled { color: #8c918b; cursor: not-allowed; background: #dad9d2; }
   .plannote { font-size: 12px; color: var(--sub); margin: 6px 0 0; }
-  .check { display: flex; align-items: center; gap: 8px; font-weight: 400; margin-top: 12px; }
+  .check { display: flex; align-items: center; gap: 8px; font-weight: 500; margin-top: 13px; }
   .muted { color: var(--sub); font-size: 12px; }
   .empty { color: var(--sub); font-size: 14px; padding: 18px 4px; margin: 0; }
-  .err { color: var(--accent); font-size: 14px; margin-top: 10px; white-space: pre-wrap; }
+  .err { color: #b92b1c; font-weight: 700; font-size: 13px; margin-top: 10px; white-space: pre-wrap; }
   .hidden { display: none !important; }
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 14px; z-index: 10; max-width: 90vw; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: var(--dark); color: var(--amber); border: 1px solid #565a54;
+    padding: 9px 18px; border-radius: 4px; font-size: 13px; font-weight: 700;
+    z-index: 20; max-width: 90vw; box-shadow: 0 6px 20px rgba(0,0,0,.35);
+  }
 
   /* 表 */
   .tablewrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-size: 12px; color: var(--sub); font-weight: 600; white-space: nowrap; }
+  th, td { text-align: left; padding: 10px 11px; border-bottom: 1px solid #d6d7d0; vertical-align: top; }
+  th { font-size: 12px; color: #464b46; background: #e6e5de; font-weight: 700; white-space: nowrap; border-bottom: 2px solid var(--line); }
   td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   th.num { text-align: right; }
   td.nowrap { white-space: nowrap; }
   tr.mailrow { cursor: pointer; }
-  tr.mailrow:hover td { background: #fbfaf6; }
-  tr.open td { background: #fbfaf6; }
-  .pname { font-weight: 700; }
-  .badge { display: inline-block; font-size: 12px; border-radius: 999px; padding: 1px 10px; white-space: nowrap; font-weight: 600; }
-  .st-draft { background: var(--gray-soft); color: var(--sub); }
-  .st-sent { background: var(--blue-soft); color: var(--blue); }
-  .st-read { background: var(--ok-soft); color: var(--ok); }
-  .st-rejected { background: var(--warn-soft); color: var(--warn); }
-  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 8px; }
+  tr.mailrow:hover td { background: #eeede7; }
+  tr.open td { background: #eeede7; }
+  .pname { font-weight: 900; color: var(--ink); }
+  .air-badge {
+    display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 3px;
+    background: var(--dark); color: var(--amber); margin-bottom: 2px;
+  }
+  .badge { display: inline-block; font-size: 12px; border-radius: 3px; padding: 1px 9px; white-space: nowrap; font-weight: 700; border: 1px solid transparent; }
+  .st-draft { background: var(--gray-soft); color: #525751; border-color: #c5c7be; }
+  .st-sent { background: var(--blue-soft); color: var(--blue); border-color: var(--blue-line); }
+  .st-read { background: var(--ok-soft); color: var(--ok); border-color: var(--ok-line); }
+  .st-rejected { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 10px; }
   .filters > div { flex: 1 1 160px; }
   .filters label { margin-top: 0; }
-  .editor { border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px 14px; background: #fff; }
-  /* スマホでは表を1行ずつのカードに組み替える（パソコンの表は変えない） */
+  .editor { border: 1px solid var(--line); border-radius: 4px; padding: 6px 16px 16px; background: #fbfaf7; }
+
+  /* 作成結果 */
+  .subject-bar {
+    margin-top: 10px; padding: 10px 14px; background: var(--panel-sub);
+    border: 1px solid #b5b8b0; border-radius: 4px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .subject { font-weight: 900; font-size: 15px; color: var(--ink); }
+  .draft { border: 1px solid #b5b8b0; border-radius: 4px; padding: 15px 17px; margin-top: 14px; background: #fbfaf7; }
+  .draft h3 { margin: 0 0 3px; font-size: 14px; font-weight: 900; color: #c74612; }
+  .aim { font-size: 12px; color: var(--sub); margin: 0 0 10px; }
+  .mail {
+    white-space: pre-wrap; background: #fff; border: 1px solid var(--line-soft);
+    border-left: 4px solid var(--accent-hi); border-radius: 2px;
+    padding: 13px 15px; font-size: 15px; line-height: 1.9;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { font-size: 12px; font-weight: 700; border-radius: 3px; padding: 2px 9px; border: 1px solid transparent; }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok-line); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
+  .notes { margin: 14px 0 0; padding-left: 20px; font-size: 13px; color: var(--sub); }
+  .timing {
+    font-size: 13px; margin-top: 14px; padding: 10px 14px;
+    background: var(--dark); color: #f6e7cb;
+    border-left: 4px solid #ff6b2b; border-radius: 3px;
+  }
+  .namebox { margin-top: 10px; border: 1px solid var(--line); border-radius: 4px; padding: 11px 13px; background: var(--panel-sub); }
+  .namebox .cands { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .namebox button.cand { text-align: left; display: flex; flex-direction: column; padding: 8px 12px; border-bottom-width: 2px; }
+  .namebox button.cand b { font-size: 15px; }
+  .namebox button.cand span { font-size: 12px; font-weight: 400; color: var(--sub); }
+  .namebox button.cand:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+  /* 番組・ユーザーバー・ログイン */
+  .proglist { display: flex; flex-direction: column; gap: 7px; }
+  .proglist button { text-align: left; }
+  .proglist button.sel {
+    background: var(--dark); border-color: #161917; border-bottom: 2px solid #ff6b2b;
+    color: var(--amber); box-shadow: inset 0 2px 5px rgba(0,0,0,.45);
+  }
+  .userbar { display: flex; align-items: center; gap: 9px; font-size: 12px; color: #434843; flex-wrap: wrap; }
+  .header-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .bgmbar {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #e3e2dc; border: 1px solid #8f938b; border-radius: 4px;
+    padding: 3px 9px 3px 4px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  .bgm-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; padding: 3px 9px;
+    border-bottom-width: 2px; white-space: nowrap;
+  }
+  .bgm-btn .led {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #7c8078; box-shadow: inset 0 1px 1px rgba(0,0,0,.45);
+  }
+  .bgm-btn.on {
+    background: var(--dark); color: var(--amber);
+    border-color: #161917; border-bottom-color: #ff6b2b;
+    box-shadow: inset 0 1px 4px rgba(0,0,0,.55);
+  }
+  .bgm-btn.on .led {
+    background: #4ade80; box-shadow: 0 0 6px #4ade80;
+  }
+  .bgm-vol-wrap { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #464b46; font-weight: 700; }
+  .bgm-vol {
+    width: 68px; height: 4px; margin: 0; padding: 0; border: 0; background: #9fa39b;
+    border-radius: 2px; accent-color: var(--accent); cursor: pointer; box-shadow: none;
+  }
+  .bgm-vol:focus { outline: none; box-shadow: none; }
+  .userbar img { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #8f938b; }
+  .userbar .left {
+    background: #1c211e; color: var(--vfd); border: 1px solid #6b7068;
+    border-radius: 3px; padding: 4px 11px; white-space: nowrap; font-weight: 500;
+    box-shadow: inset 0 1px 4px rgba(0,0,0,.6);
+  }
+  .userbar .short { display: none; }
+
+  #login { max-width: 560px; margin: 52px auto; padding: 0 18px; }
+  #login .brand { margin-bottom: 8px; }
+  #login h1 { font-size: 22px; font-weight: 900; margin: 0; letter-spacing: .04em; }
+  #login .lead { color: #4b504a; margin: 10px 0 18px; }
+  #login ul { padding-left: 1.2em; margin: 14px 0 0; color: #4b504a; font-size: 13px; }
+  #login a:not(.gbtn) { color: #a83c10; }
+  .gbtn {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-weight: 700; padding: 11px 20px; border-radius: 4px;
+    border: 1px solid #9fa39b; border-bottom: 3px solid #7c8078;
+    background: #fff; color: #1f1f1f; text-decoration: none; font-size: 15px;
+  }
+  .gbtn:hover { background: #faf9f6; }
+  .gbtn svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .devlogin { margin-top: 14px; font-size: 13px; color: var(--warn); }
+  .devlogin a { margin-right: 10px; }
+  footer { max-width: 1160px; width: 100%; margin: 0 auto; padding: 0 28px 28px; font-size: 12px; color: #525751; }
+  footer a { color: var(--ink); }
+
+  @media (max-width: 1140px) {
+    .station-meta { display: none; }
+  }
+  @media (max-width: 860px) {
+    header { padding: 12px 14px 14px; }
+    main { padding: 16px 14px 40px; }
+    footer { padding: 0 14px 28px; }
+    .grid2, .grid-prog { grid-template-columns: minmax(0, 1fr); }
+    nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .header-tools { width: 100%; justify-content: space-between; gap: 8px; }
+    .userbar { width: 100%; justify-content: space-between; font-size: 12px; }
+    .userbar .uname, .userbar img, .userbar .long { display: none !important; }
+    .userbar .short { display: inline; }
+  }
   @media (max-width: 640px) {
+    header h1 { font-size: 17px; }
+    .card { padding: 16px 14px; }
+    .tuner-scale { font-size: 10px; }
+    nav a { font-size: 12px; padding: 8px 6px; }
+    .row { flex-direction: column; align-items: stretch; }
     table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; }
     table.stack thead { display: none; }
-    table.stack tr { border-bottom: 1px solid var(--line); padding: 10px 2px; }
+    table.stack tr { border-bottom: 1px solid #c9cbc3; padding: 11px 2px; }
     table.stack td { border: 0; padding: 1px 0; text-align: left; white-space: normal; }
     table.stack td.inl { display: inline-block; margin-right: 14px; }
     table.stack td[data-label]::before { content: attr(data-label) "："; color: var(--sub); font-size: 12px; }
-    table.stack td.acts { margin-top: 6px; }
+    table.stack td.acts { margin-top: 7px; }
     table.stack tr.editrow { padding: 0; border: 0; }
   }
-
-  /* 作成結果 */
-  .subject { font-weight: 700; font-size: 15px; }
-  .draft { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-top: 14px; }
-  .draft h3 { margin: 0 0 4px; font-size: 14px; color: var(--accent); }
-  .aim { font-size: 12px; color: var(--sub); margin: 0 0 10px; }
-  .mail { white-space: pre-wrap; background: #fcfbf8; border-radius: 8px; padding: 12px 14px; font-size: 15px; line-height: 1.85; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .chip { font-size: 12px; border-radius: 999px; padding: 2px 10px; }
-  .chip.ok { background: var(--ok-soft); color: var(--ok); }
-  .chip.warn { background: var(--warn-soft); color: var(--warn); }
-  .notes { margin: 14px 0 0; padding-left: 20px; font-size: 13px; color: var(--sub); }
-  .timing { font-size: 13px; margin-top: 12px; padding: 8px 12px; background: var(--accent-soft); border-radius: 8px; }
-  .namebox { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fcfbf8; }
-  .namebox .cands { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-  .namebox button.cand { text-align: left; display: flex; flex-direction: column; padding: 7px 12px; }
-  .namebox button.cand b { font-size: 15px; }
-  .namebox button.cand span { font-size: 12px; color: var(--sub); }
-  .namebox button.cand:hover { border-color: var(--accent); background: var(--accent-soft); }
-
-  /* 番組 */
-  .proglist { display: flex; flex-direction: column; gap: 6px; }
-  .proglist button { text-align: left; }
-  .userbar { float: right; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--sub); margin-top: 2px; }
-  .userbar img { width: 26px; height: 26px; border-radius: 50%; }
-  .userbar .left { background: var(--gray-soft); border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
-  .userbar .short { display: none; }
-  @media (max-width: 860px) { .userbar { float: none; margin: 0 0 8px; justify-content: space-between; font-size: 12px; } .userbar .uname, .userbar img, .userbar .long { display: none !important; } .userbar .short { display: inline; } }
-  #login { max-width: 560px; margin: 48px auto; padding: 0 16px; }
-  #login h1 { font-size: 24px; margin: 0 0 6px; }
-  #login .lead { color: var(--sub); margin: 0 0 18px; }
-  #login ul { padding-left: 1.2em; margin: 10px 0 0; color: var(--sub); font-size: 13px; }
-  .gbtn { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; padding: 10px 18px; border-radius: 999px; border: 1px solid #dadce0; background: #fff; color: #1f1f1f; text-decoration: none; font-size: 15px; }
-  .gbtn svg { width: 18px; height: 18px; }
-  .devlogin { margin-top: 14px; font-size: 13px; color: var(--warn); }
-  .devlogin a { margin-right: 10px; }
-  footer { padding: 0 28px 28px; font-size: 12px; color: var(--sub); }
-  footer a { color: var(--sub); }
-  .proglist button.sel { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 </style>
 </head>
 <body>
 <section id="login" class="hidden">
-  <h1><span class="onair">ON AIR</span>ラジオ投稿メール管理</h1>
+  <div class="brand">
+    <span class="onair">ON AIR</span>
+    <h1>ラジオ投稿メール管理</h1>
+  </div>
   <p class="lead">番組ごとの戦略を登録して、ラジオに送るメールの下書きを AI で作り、送ったメールの結果まで記録できます。</p>
   <div class="card">
     <p style="margin-top:0">使うには Google アカウントでログインしてください。登録した番組やメールは、ログインした本人だけが見られます。</p>
@@ -156,14 +398,36 @@
 
 <div id="app" class="hidden">
 <header>
-  <div class="userbar"><span class="left" id="leftCount"></span><img id="userPic" alt="" class="hidden" referrerpolicy="no-referrer"><span class="uname" id="userName"></span><button class="ghost small" id="logout">ログアウト</button></div>
-  <h1><span class="onair">ON AIR</span>ラジオ投稿メール管理</h1>
-  <nav>
-    <a href="#dash" data-tab="dash">一覧</a>
-    <a href="#create" data-tab="create">メールを作る</a>
-    <a href="#mails" data-tab="mails">メール一覧</a>
-    <a href="#programs" data-tab="programs">番組</a>
-  </nav>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="brand">
+        <span class="onair">ON AIR</span>
+        <h1>ラジオ投稿メール管理</h1>
+        <span class="station-meta mono">LISTENER STUDIO</span>
+      </div>
+      <div class="header-tools">
+        <div class="bgmbar" title="背景BGMの切り替えと音量調整">
+          <button type="button" class="bgm-btn" id="bgmToggle" aria-pressed="false"><span class="led"></span><span id="bgmLbl">BGM OFF</span></button>
+          <span class="bgm-vol-wrap">音量<input type="range" class="bgm-vol" id="bgmVol" min="0" max="100" value="35" aria-label="BGMの音量"></span>
+        </div>
+        <div class="userbar"><span class="left" id="leftCount"></span><img id="userPic" alt="" class="hidden" referrerpolicy="no-referrer"><span class="uname" id="userName"></span><button class="small" id="logout">ログアウト</button></div>
+      </div>
+    </div>
+    <div class="tuner-window" id="tunerWindow" aria-hidden="true">
+      <canvas class="tuner-wave" id="tunerWave"></canvas>
+      <div class="tuner-scale mono">
+        <span>76.0</span><span>80.0</span><span>84.0</span><span>88.0</span><span>92.0</span><span>96.0 MHz</span>
+      </div>
+      <div class="tuner-ticks"></div>
+      <div class="tuner-needle" id="tunerNeedle"></div>
+    </div>
+    <nav>
+      <a href="#dash" data-tab="dash" data-pos="12%"><span class="ch mono">CH.1</span>一覧</a>
+      <a href="#create" data-tab="create" data-pos="38%"><span class="ch mono">CH.2</span>メールを作る</a>
+      <a href="#mails" data-tab="mails" data-pos="64%"><span class="ch mono">CH.3</span>メール一覧</a>
+      <a href="#programs" data-tab="programs" data-pos="88%"><span class="ch mono">CH.4</span>番組</a>
+    </nav>
+  </div>
 </header>
 
 <main>
@@ -295,6 +559,7 @@ const api = async (url, opt = {}) => {
 
 // ---------- ログイン・回数 ----------
 async function showLogin(msg) {
+  window.stopBgm?.();
   $('app').classList.add('hidden'); $('login').classList.remove('hidden');
   if (msg) { $('loginError').textContent = msg; $('loginError').classList.remove('hidden'); }
   try {
@@ -313,9 +578,128 @@ function showLimits(l) {
   if ($('generate')) $('generate').title = limits.mail.left ? '' : '今日の回数を使い切りました';
 }
 $('logout').onclick = async () => {
+  window.stopBgm?.();
   await fetch(API + '/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include' });
   location.href = location.pathname;
 };
+
+// ---------- BGM（既定OFF・ボタンでループ再生＋チューナー波形） ----------
+(() => {
+  const btn = $('bgmToggle'), vol = $('bgmVol'), lbl = $('bgmLbl');
+  const win = $('tunerWindow'), canvas = $('tunerWave');
+  if (!btn || !vol) return;
+  const audio = new Audio();
+  audio.src = 'bgm/radio.mp3';
+  audio.loop = true;
+  audio.preload = 'none';
+  const rawVol = localStorage.getItem('bgmVol');
+  const savedVol = rawVol === null ? NaN : Number(rawVol);
+  const initVol = Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 100 ? savedVol : 35;
+  vol.value = String(initVol);
+  audio.volume = initVol / 100;
+
+  let actx = null, analyser = null, gainNode = null, waveBuf = null, rafId = 0;
+  const g2d = canvas ? canvas.getContext('2d') : null;
+
+  const ensureAudioGraph = () => {
+    if (actx || !g2d) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      actx = new AC();
+      const src = actx.createMediaElementSource(audio);
+      analyser = actx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.82;
+      gainNode = actx.createGain();
+      gainNode.gain.value = Number(vol.value) / 100;
+      audio.volume = 1;
+      src.connect(analyser);
+      analyser.connect(gainNode);
+      gainNode.connect(actx.destination);
+      waveBuf = new Float32Array(analyser.fftSize);
+    } catch {
+      actx = null; analyser = null; gainNode = null;
+    }
+  };
+
+  const applyVol = v => {
+    if (gainNode && actx) gainNode.gain.setTargetAtTime(v / 100, actx.currentTime, 0.02);
+    else audio.volume = v / 100;
+  };
+
+  const drawWave = () => {
+    if (audio.paused || !g2d || !canvas) { rafId = 0; return; }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w > 0 && h > 0) {
+      const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+      if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+      g2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g2d.clearRect(0, 0, w, h);
+      const midY = h * 0.58;
+      const v = Number(vol.value);
+      const scale = v === 0 ? 0 : (0.55 + 0.45 * (v / 100));
+
+      g2d.save();
+      g2d.strokeStyle = 'rgba(156, 246, 199, 0.78)';
+      g2d.lineWidth = 1.6;
+      g2d.lineJoin = 'round';
+      g2d.shadowColor = 'rgba(156, 246, 199, 0.6)';
+      g2d.shadowBlur = 6;
+      g2d.beginPath();
+      if (analyser && waveBuf) {
+        analyser.getFloatTimeDomainData(waveBuf);
+        const step = waveBuf.length / w;
+        const maxH = h * 0.40 * scale;
+        for (let x = 0; x < w; x += 2) {
+          const sample = waveBuf[Math.floor(x * step)] || 0;
+          const y = midY + Math.tanh(sample * 6.5) * maxH;
+          if (x === 0) g2d.moveTo(x, y); else g2d.lineTo(x, y);
+        }
+      } else {
+        g2d.moveTo(0, midY);
+        g2d.lineTo(w, midY);
+      }
+      g2d.stroke();
+      g2d.restore();
+    }
+    rafId = requestAnimationFrame(drawWave);
+  };
+
+  const stopWave = () => {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (g2d && canvas) g2d.clearRect(0, 0, canvas.width, canvas.height);
+  };
+
+  const sync = on => {
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+    lbl.textContent = on ? 'BGM ON' : 'BGM OFF';
+    win?.classList.toggle('playing', on);
+    if (on) { if (!rafId) rafId = requestAnimationFrame(drawWave); }
+    else stopWave();
+  };
+
+  vol.oninput = () => {
+    const v = Number(vol.value);
+    applyVol(v);
+    localStorage.setItem('bgmVol', String(v));
+  };
+  btn.onclick = async () => {
+    if (!audio.paused) { audio.pause(); sync(false); return; }
+    try {
+      ensureAudioGraph();
+      if (actx && actx.state === 'suspended') await actx.resume();
+      await audio.play();
+      sync(true);
+    } catch {
+      sync(false);
+      toast('BGM を再生できませんでした');
+    }
+  };
+  window.stopBgm = () => { if (!audio.paused) { audio.pause(); sync(false); } };
+})();
 const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2000); };
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const today = () => ymd(new Date());
@@ -330,7 +714,11 @@ let programs = [];
 function showTab(name) {
   if (!['dash', 'create', 'mails', 'programs'].includes(name)) name = 'dash';
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.dataset.tab === name));
+  document.querySelectorAll('nav a').forEach(a => {
+    const active = a.dataset.tab === name;
+    a.classList.toggle('active', active);
+    if (active && $('tunerNeedle')) $('tunerNeedle').style.left = a.dataset.pos || '12%';
+  });
   if (name === 'dash') loadDash();
   if (name === 'mails') loadMails();
   if (name === 'programs') renderProgList();
@@ -430,8 +818,8 @@ async function loadDash() {
         <td class="num inl" data-label="送った">${r.sent_count}</td><td class="num inl" data-label="読まれた">${r.read_count}</td><td class="num inl" data-label="採用率">${rate}</td>
         <td class="num inl" data-label="結果待ち">${r.waiting_count}</td><td class="num inl" data-label="下書き">${r.draft_count}</td>
         <td class="nowrap" data-label="最後に送った日">${r.last_sent ? fmtDate(r.last_sent) : '-'}</td>
-        <td>${na ? `<b>${esc(na)}</b><br>` : ''}<span class="muted">${esc(sendHint(r.format))}</span></td>
-        <td class="nowrap acts"><button class="small" data-act="create" data-id="${r.id}">作る</button> <button class="small" data-act="mails" data-id="${r.id}">履歴</button></td>
+        <td>${na ? `<span class="air-badge">${esc(na)}</span><br>` : ''}<span class="muted">${esc(sendHint(r.format))}</span></td>
+        <td class="nowrap acts"><button class="small primary" data-act="create" data-id="${r.id}">作る</button> <button class="small" data-act="mails" data-id="${r.id}">履歴</button></td>
       </tr>`; }).join('')}</tbody></table></div>
     <p class="muted" style="margin:10px 0 0">採用率＝読まれた ÷ 送った（下書きは数えない）。「結果待ち」は送ったあと、読まれたかボツかをまだ付けていないメール。</p>`;
   $('dashBody').querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -504,10 +892,10 @@ function renderResult(j) {
   const firstTime = $('firstTime').checked;
   const el = $('result');
   el.innerHTML = `
-    <div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0;flex:0 0 auto">下書き</h2>
+    <div class="row" style="justify-content:space-between;align-items:baseline;border-bottom:2px solid #2b302d;padding-bottom:10px;margin-bottom:12px"><h2 style="margin:0;flex:0 0 auto;border:0;padding:0">下書き</h2>
       <span class="muted" style="text-align:right">${esc(p?.name || '')} ／ ${esc(j.plan || '')}・${esc(j.model)}</span></div>
-    <div style="margin-top:10px">件名：<span class="subject">${esc(j.subject)}</span>
-      <button class="ghost small" data-copy-subject>件名をコピー</button></div>
+    <div class="subject-bar"><div><span class="muted">件名：</span><span class="subject">${esc(j.subject)}</span></div>
+      <button class="small" data-copy-subject>件名をコピー</button></div>
     ${(j.drafts || []).map((d, i) => `
       <div class="draft">
         <h3>${esc(d.label)}</h3>
